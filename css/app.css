@@ -207,6 +207,7 @@ main { flex: 1; min-height: 0; position: relative; }
 .oggi-scheda b { display: block; font-size: 15px; }
 .oggi-scheda small { display: block; font-size: 12px; color: var(--testo-2); }
 .oggi-scheda.in-arrivo { opacity: .6; }
+.oggi-scheda .ic { color: var(--mio); }
 #v-oggi .sotto-titolo { margin-top: 14px; }
 .novita { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .novita button { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 10px; border-radius: 12px; background: var(--carta); border: 1px solid var(--bordo); }
@@ -217,37 +218,52 @@ main { flex: 1; min-height: 0; position: relative; }
 #oggiVisti { margin-top: 10px; }
 #oggiVisti.fatto, #calOggi.fatto { background: var(--campo); color: var(--testo-2); border: 1px solid var(--bordo); }
 
-/* ---- gioco: cuori, missioni, buoni ---- */
+/* ---- buoni: regali e patti (sotto, le missioni coi cuori: spente) ---- */
 .cuori-conto { display: flex; gap: 8px; margin-bottom: 10px; flex-shrink: 0; }
 .cuori-conto span { flex: 1; display: flex; align-items: baseline; gap: 6px; padding: 8px 12px; border-radius: 12px; background: var(--carta); border: 1px solid var(--bordo); }
 .cuori-conto b { font-size: 22px; font-weight: 800; letter-spacing: -.4px; color: var(--lui-scuro); }
 .cuori-conto .lei b { color: var(--lei-scuro); }
 .cuori-conto i { font-style: normal; font-size: 13px; color: var(--testo-2); }
 .cuori-conto .mio { border-color: var(--mio); }
-.missioni, .buoni { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; }
-.buoni { flex: 1; }
-.missioni li, .buoni li { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--raggio); background: var(--carta); border: 1px solid var(--bordo); }
+.missioni, .buoni { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.missioni { overflow-y: auto; min-height: 0; }
+.buoni-liste { flex: 1; min-height: 0; overflow-y: auto; }
+.gruppo { margin-bottom: 14px; }
+.gruppo .sotto-titolo { font-size: 15px; color: var(--testo-2); margin: 0 0 6px; }
+.missioni li, .meta { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--raggio); background: var(--carta); border: 1px solid var(--bordo); }
 .m-emoji, .b-emoji { font-size: 28px; flex-shrink: 0; }
 .m-testo, .b-testo { flex: 1; min-width: 0; }
 .m-testo b, .b-testo b { display: block; font-size: 15px; line-height: 1.3; }
 .m-testo small, .b-testo small { display: block; font-size: 12px; color: var(--testo-2); margin-top: 2px; }
-.missioni button, .buoni button { flex-shrink: 0; padding: 8px 12px; border-radius: 99px; background: var(--campo); border: 1px solid var(--bordo); color: var(--testo); font-weight: 700; font-size: 14px; }
+.missioni button, .buoni button, .patto-tasti button { flex-shrink: 0; padding: 8px 12px; border-radius: 99px; background: var(--campo); border: 1px solid var(--bordo); color: var(--testo); font-weight: 700; font-size: 14px; }
 .missioni li.fatta { border-color: var(--cuore); }
 .missioni li.fatta b { text-decoration: line-through; opacity: .7; }
 .missioni li.fatta small { color: var(--cuore); }
 .missioni li.fatta button { background: transparent; color: var(--testo-2); }
 .missioni li.batte { animation: batteRiga .4s ease-out; }
 @keyframes batteRiga { 0% { transform: scale(.97); } 60% { transform: scale(1.02); } 100% { transform: none; } }
-.buoni li { border-style: dashed; border-width: 2px; border-color: var(--lui-luce); }
-.buoni li.lei { border-color: var(--lei-luce); }
-.buoni li.usato { opacity: .5; border-style: solid; border-width: 1px; }
-.catalogo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0; max-height: 34dvh; overflow-y: auto; }
+/* ogni metà è un biglietto tratteggiato nel colore di chi lo usa */
+.meta { border: 2px dashed var(--lui-luce); }
+.meta.lei { border-color: var(--lei-luce); }
+.meta.usato { opacity: .5; border-style: solid; border-width: 1px; border-color: var(--bordo); }
+.meta.usato b { text-decoration: line-through; }
+/* il patto: le due metà nello stesso riquadro */
+.buono.patto { padding: 10px; border-radius: calc(var(--raggio) + 4px); background: var(--campo); border: 1px solid var(--bordo); }
+.patto-testa { margin: 0 2px 8px; font-size: 13px; font-weight: 600; color: var(--testo-2); }
+.patto-in-cambio { display: flex; align-items: center; gap: 6px; justify-content: center; font-size: 12px; color: var(--testo-2); margin: 4px 0; }
+.patto-in-cambio .ic { width: 16px; height: 16px; }
+.patto-tasti { display: flex; gap: 8px; margin-top: 8px; }
+.patto-tasti button { flex: 1; padding: 10px 12px; }
+.patto-tasti .si-tasto { background: var(--accento); color: var(--su-accento); border-color: var(--accento); flex: 2; }
+.buono.patto.no .meta { opacity: .5; }
+#fBuoSpiega { margin: 8px 2px 12px; }
+#fBuono .patto-in-cambio { margin: -6px 0 6px; }
+.catalogo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 10px; max-height: 30dvh; overflow-y: auto; }
 .catalogo button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; background: var(--campo); border: 2px solid transparent; font-size: 12px; text-align: center; line-height: 1.2; }
 .catalogo button span { font-size: 22px; }
 .catalogo button small { color: var(--testo-2); display: none; }
 .catalogo.con-cuori button small { display: block; }
 .catalogo button.si { border-color: var(--accento); }
-#fBuoMio { margin-bottom: 12px; }
 #fBuoCosto { width: 76px; flex: none; }
 #fBuoVai:disabled { opacity: .55; }
 
@@ -383,3 +399,30 @@ input::placeholder { color: var(--testo-2); opacity: .7; }
 .colori button { aspect-ratio: 1; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 3px var(--c2); transition: transform .15s; }
 .colori button.si { transform: scale(1.12); outline: 2px solid var(--testo); outline-offset: 2px; }
 .etichetta small { opacity: .75; }
+
+/* ---- la scheda di ognuno (in «Noi») ---- */
+.schede-noi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.scheda-tasto { text-align: left; padding: 12px; border-radius: var(--raggio); background: var(--carta); border: 1px solid var(--bordo); border-left: 4px solid var(--lui-luce); }
+.scheda-tasto[data-scheda="lei"] { border-left-color: var(--lei-luce); }
+.scheda-tasto b { display: block; font-size: 15px; line-height: 1.25; }
+.scheda-tasto small { display: block; font-size: 12px; color: var(--testo-2); margin-top: 3px; }
+.scheda-tasto.mia { box-shadow: 0 0 0 1px var(--mio); }
+.scheda-gruppo { font-size: 15px; font-weight: 700; margin: 6px 0 8px; }
+.scheda-campi.doppia { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
+.voce-libera { display: flex; gap: 6px; margin-bottom: 8px; }
+.voce-libera .vn { flex: 1; }
+.voce-libera .vv { flex: 1.3; }
+.togli-voce { flex-shrink: 0; width: 36px; color: var(--testo-2); }
+#sAggiungi { margin: 0 0 6px; }
+.scheda-leggi { margin: 0 0 4px; }
+.scheda-righe { background: var(--carta); border: 1px solid var(--bordo); border-radius: var(--raggio); padding: 4px 14px; margin-bottom: 12px; }
+.scheda-righe > div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--bordo); }
+.scheda-righe > div:last-child { border-bottom: 0; }
+.scheda-righe span { color: var(--testo-2); font-size: 14px; }
+.scheda-righe b { margin: 0; font-weight: 700; font-size: 15px; text-align: right; }
+/* nei Desideri: il richiamo alle misure di chi si sta guardando */
+.richiamo { display: block; width: 100%; text-align: left; padding: 9px 12px; margin-bottom: 8px; border-radius: 12px; background: var(--campo); border: 1px solid var(--bordo); flex-shrink: 0; }
+.richiamo b { display: block; font-size: 14px; }
+.richiamo small { display: block; font-size: 12px; color: var(--testo-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* la scheda è lunga: «Salva» resta sempre in vista in fondo */
+#fScheda #sVai { position: sticky; bottom: 0; box-shadow: 0 0 0 10px var(--fondo); }

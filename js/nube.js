@@ -7,7 +7,10 @@
 //   inviti/{CODICE}            { coppia, da, per, creato }        si legge solo sapendo il codice (niente elenco)
 //   coppie/{id}                { membri:[uid], chi:{uid:"lui"|"lei"}, nomi:{lui,lei}, case:{lui:{lat,lng,indirizzo}|null, lei:…},
 //                              giorni:{"2026-12-20":true, …} (i giorni in cui vi siete visti; false = tolto),
-//                              fatte:{"2026-W51:m07":{chi,quando}} (missioni fatte), buoni:{id:{titolo,emoji,di,da,come,costo,usato,quando}},
+//                              fatte:{"2026-W51:m07":{chi,quando}} (missioni fatte, per ora spente),
+//                              buoni:{id: regalo {tipo:"regalo",titolo,emoji,di,da,usato,quando}
+//                                       | patto {tipo:"patto",chi1,titolo1,emoji1,usato1,chi2,titolo2,emoji2,usato2,stato:"proposto"|"si"|"no",risposta,quando}},
+//                              schede:{lui:{colore,pizza,scarpe,…, x<id>:{n,v} (voci aggiunte), quando}, lei:{…}} (la scheda di ognuno),
 //                              colori:{lui:"blu",lei:"giallo"} (i due colori scelti in «Noi»), codice, creata }
 //   (giorni, missioni e buoni stanno nel foglio della coppia: così non servono regole nuove)
 //   coppie/{id}/desideri/{id}  { di, nome, link, cuori, preso, foto, da, creato }
@@ -62,13 +65,14 @@ window.MotoreNube = function (config, emetti) {
   const ts = () => firebase.firestore.FieldValue.serverTimestamp();
   const millis = t => (t && t.toMillis) ? t.toMillis() : (typeof t === "number" ? t : Date.now());
   // missioni fatte e buoni: mappe nel foglio della coppia; le ore del server diventano numeri
-  const MAPPE = ["fatte", "buoni"];
+  const MAPPE = ["fatte", "buoni", "schede"];
+  const ORE = ["quando", "usato", "usato1", "usato2", "risposta"];
   function normaMappa(m) {
     const o = {};
     for (const [k, v] of Object.entries(m || {})) {
       if (!v) continue;
       o[k] = Object.assign({}, v);
-      for (const c of ["quando", "usato"]) if (v[c] && typeof v[c] === "object") o[k][c] = millis(v[c]);
+      for (const c of ORE) if (v[c] && typeof v[c] === "object") o[k][c] = millis(v[c]);
     }
     return o;
   }
@@ -176,7 +180,7 @@ window.MotoreNube = function (config, emetti) {
     cambiaMappa(nome, chiave, v) {
       if (!db || !coppia) return emetti("errore", "Un attimo: l'app si sta collegando");
       const qui = v && Object.assign({}, v), su = v && Object.assign({}, v);
-      for (const c of ["quando", "usato"]) if (v && v[c] === true) { qui[c] = Date.now(); su[c] = ts(); }
+      for (const c of ORE) if (v && v[c] === true) { qui[c] = Date.now(); su[c] = ts(); }
       coppia[nome] = Object.assign({}, coppia[nome]); if (qui) coppia[nome][chiave] = qui; else delete coppia[nome][chiave];
       emetti(nome);
       db.doc("coppie/" + coppia.id).update({ [nome + "." + chiave]: su || null }).catch(errore);

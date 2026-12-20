@@ -31,7 +31,7 @@
   Dati.ascolta((cosa, testo) => { if (cosa === "errore") App.avviso(testo); });
 
   // ---- cinque tasti in basso ----
-  const TITOLI = { oggi: "Oggi", desideri: "Desideri", posti: "Posti", insieme: "Insieme", gioco: "Gioco" };
+  const TITOLI = { oggi: "Oggi", desideri: "Desideri", posti: "Posti", insieme: "Insieme", buoni: "Buoni" };
   $("#menu").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b || b.dataset.vista === App.vista) return;
     App.vista = b.dataset.vista;
