@@ -1,25 +1,56 @@
 <!DOCTYPE html>
-<html lang="it" data-stile="missioni">
+<html lang="it">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#062743">
+<meta name="theme-color" content="#ffffff">
 <title>Noi due</title>
 <link rel="icon" href="img/icona-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+<!-- LE ICONE: a linea, un colore solo (lo decide il CSS); per cambiarle basta cambiare qui -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-oggi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 2.6v2.3M12 19.1v2.3M2.6 12h2.3M19.1 12h2.3M5.4 5.4l1.6 1.6M17 17l1.6 1.6M5.4 18.6 7 17M17 7l1.6-1.6"/></symbol>
+  <symbol id="i-desideri" viewBox="0 0 24 24"><rect x="3.6" y="8.2" width="16.8" height="4.3" rx="1.3"/><path d="M5.2 12.5v6.8c0 .9.7 1.6 1.6 1.6h10.4c.9 0 1.6-.7 1.6-1.6v-6.8M12 8.2v12.7M12 8.2C10.6 4.9 7.2 4 6.7 6.1c-.4 2 3.1 2.1 5.3 2.1zM12 8.2c1.4-3.3 4.8-4.2 5.3-2.1.4 2-3.1 2.1-5.3 2.1z"/></symbol>
+  <symbol id="i-posti" viewBox="0 0 24 24"><path d="M12 21.3s-6.9-6.1-6.9-11.5a6.9 6.9 0 0 1 13.8 0c0 5.4-6.9 11.5-6.9 11.5z"/><circle cx="12" cy="9.8" r="2.5"/></symbol>
+  <symbol id="i-insieme" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.6" rx="2.6"/><path d="M3.5 9.6h17M8 3v3.8M16 3v3.8M12 18s-3.3-1.9-3.3-4.1c0-1 .8-1.8 1.8-1.8.6 0 1.2.3 1.5.9.3-.6.9-.9 1.5-.9 1 0 1.8.8 1.8 1.8 0 2.2-3.3 4.1-3.3 4.1z"/></symbol>
+  <symbol id="i-gioco" viewBox="0 0 24 24"><path d="m12 3.2 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.6l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8z"/></symbol>
+  <symbol id="i-cuore" viewBox="0 0 24 24"><path d="M12 20.3s-8.3-4.9-8.3-10.6A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 8.3 2.3c0 5.7-8.3 10.6-8.3 10.6z"/></symbol>
+  <symbol id="i-scintilla" viewBox="0 0 24 24"><path d="M12 2.5c.8 5.6 3.9 8.7 9.5 9.5-5.6.8-8.7 3.9-9.5 9.5-.8-5.6-3.9-8.7-9.5-9.5 5.6-.8 8.7-3.9 9.5-9.5z"/></symbol>
+  <symbol id="i-noi" viewBox="0 0 24 24"><circle cx="8.8" cy="8.4" r="3.2"/><path d="M3 19.6c.4-3.3 2.8-5.4 5.8-5.4s5.4 2.1 5.8 5.4"/><circle cx="16.4" cy="9.4" r="2.6"/><path d="M15.6 14.3c2.9-.2 5 1.6 5.4 4.8"/></symbol>
+</svg>
+
+<!-- gli «effettini» dello sfondo: tre scintille leggere nei colori della coppia -->
+<div class="effetti" aria-hidden="true">
+  <svg class="sc sc1"><use href="#i-scintilla"/></svg>
+  <svg class="sc sc2"><use href="#i-scintilla"/></svg>
+  <svg class="sc sc3"><use href="#i-scintilla"/></svg>
+</div>
+
 <div id="app">
 
   <header class="testa">
-    <h1 id="titolo">Desideri</h1>
-    <button class="coppia" id="apriImpostazioni" type="button" aria-label="Nomi e stile"><span id="nomeLui">Lui</span> 💞 <span id="nomeLei">Lei</span></button>
+    <h1 id="titolo">Oggi</h1>
+    <button class="coppia" id="apriImpostazioni" type="button" aria-label="Noi: nomi, colori e collegamento"><svg class="ic"><use href="#i-noi"/></svg><span id="nomeLui">Lui</span> <i>e</i> <span id="nomeLei">Lei</span></button>
   </header>
 
   <main>
+    <!-- OGGI: la prima schermata -->
+    <section class="vista attiva" id="v-oggi">
+      <div class="capito" data-capito="oggi"><p>Le novità tra voi due di oggi: quante volte vi siete visti, la missione da fare e cosa ha aggiunto l'altro.</p><button type="button">Ho capito</button></div>
+      <button type="button" class="oggi-conto" id="oggiConto"><b id="oggiNumero">0</b><span><span id="oggiTesto"></span><small>Il vostro calendario ›</small></span></button>
+      <button type="button" class="oggi-scheda" id="oggiMissione"></button>
+      <div class="oggi-scheda in-arrivo">💬 <span><b>Domanda del giorno</b><small>In arrivo: una domanda a testa, le risposte si scoprono insieme</small></span></div>
+      <h3 class="sotto-titolo">Novità</h3>
+      <ul class="novita" id="listaNovita"></ul>
+      <button class="principale" type="button" id="oggiVisti">❤ Oggi ci siamo visti</button>
+    </section>
+
     <!-- DESIDERI -->
-    <section class="vista attiva" id="v-desideri">
+    <section class="vista" id="v-desideri">
+      <div class="capito" data-capito="desideri"><p>La lista dei regali che vorreste tutti e due. Se ne prendi uno dell'altro, segnalo «preso»: resta una sorpresa.</p><button type="button">Ho capito</button></div>
       <div class="scelta" id="sceltaChi" role="tablist">
         <button type="button" data-chi="tutti" class="si">Tutti</button>
         <button type="button" data-chi="lui">Lui</button>
@@ -32,6 +63,7 @@
 
     <!-- POSTI -->
     <section class="vista" id="v-posti">
+      <div class="capito" data-capito="posti"><p>La vostra mappa: i posti da provare, quelli già visti coi vostri voti, e le vostre case. Scrivete «pizzeria» per trovare le più vicine.</p><button type="button">Ho capito</button></div>
       <div class="scelta" id="sceltaStato">
         <button type="button" data-stato="tutti" class="si">Tutti</button>
         <button type="button" data-stato="da">Da provare</button>
@@ -47,22 +79,64 @@
         </div>
         <div class="mappa-credito">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
       </div>
+      <div class="trovati-testa" id="trovatiTesta" hidden><span id="trovatiTesto"></span><button type="button" id="trovatiChiudi" aria-label="Chiudi la ricerca">✕</button></div>
+      <ul class="lista-posti" id="listaTrovati" hidden></ul>
       <ul class="lista-posti" id="listaPosti"></ul>
       <button class="principale" type="button" id="nuovoPosto">+ Aggiungi posto</button>
     </section>
 
-    <!-- IN ARRIVO -->
-    <section class="vista" id="v-ricordi"><div class="arrivo"><span>📅</span><h2>Ricordi</h2><p>In arrivo: il calendario con le vostre giornate da ricordare.</p></div></section>
-    <section class="vista" id="v-diario"><div class="arrivo"><span>😂</span><h2>Diario</h2><p>In arrivo: le battute e le cose divertenti, anche a voce.</p></div></section>
-    <section class="vista" id="v-missioni"><div class="arrivo"><span>⭐</span><h2>Missioni</h2><p>In arrivo: piccole missioni da mandare all'altro, coi cuori in premio.</p></div></section>
+    <!-- INSIEME: calendario, ricordi, diario -->
+    <section class="vista" id="v-insieme">
+      <div class="capito" data-capito="insieme"><p>I giorni che avete passato insieme: segnateli col cuoricino, e conservate ricordi e battute.</p><button type="button">Ho capito</button></div>
+      <div class="scelta" id="sceltaInsieme">
+        <button type="button" data-p="calendario" class="si">Calendario</button>
+        <button type="button" data-p="ricordi">Ricordi</button>
+        <button type="button" data-p="diario">Diario</button>
+      </div>
+      <div class="pannello" id="p-calendario">
+        <div class="cal-testa">
+          <button type="button" id="calPrima" aria-label="Mese prima">‹</button>
+          <h2 id="calMese"></h2>
+          <button type="button" id="calDopo" aria-label="Mese dopo">›</button>
+        </div>
+        <div class="cal-settimana"><span>L</span><span>M</span><span>M</span><span>G</span><span>V</span><span>S</span><span>D</span></div>
+        <div class="cal-griglia" id="calGriglia"></div>
+        <div class="cal-mesi" id="calMesi" aria-label="Gli ultimi sei mesi"></div>
+        <div class="cal-conto"><b id="calNumero">0</b><div><span id="calTesto"></span><small id="calConfronto"></small></div></div>
+        <p class="cal-riepilogo" id="calRiepilogo" hidden></p>
+        <button class="principale" type="button" id="calOggi">❤ Oggi ci siamo visti</button>
+      </div>
+      <div class="pannello" id="p-ricordi" hidden><div class="arrivo"><span>📸</span><h2>Ricordi</h2><p>In arrivo: le vostre giornate da ricordare, con le foto.</p></div></div>
+      <div class="pannello" id="p-diario" hidden><div class="arrivo"><span>😂</span><h2>Diario</h2><p>In arrivo: le battute e le cose divertenti, anche a voce.</p></div></div>
+    </section>
+
+    <!-- GIOCO: missioni, cuori, buoni -->
+    <section class="vista" id="v-gioco">
+      <div class="capito" data-capito="gioco"><p>Fate le missioni insieme per guadagnare cuori, poi spendeteli nei buoni: «vale un massaggio», «scelgo io il film».</p><button type="button">Ho capito</button></div>
+      <div class="scelta" id="sceltaGioco">
+        <button type="button" data-p="missioni" class="si">Missioni</button>
+        <button type="button" data-p="buoni">Buoni</button>
+      </div>
+      <div class="cuori-conto" id="cuoriConto"></div>
+      <div class="pannello" id="p-missioni">
+        <h3 class="sotto-titolo">Missioni della settimana <small id="missScade"></small></h3>
+        <ul class="missioni" id="listaMissioni"></ul>
+        <p class="nota-fondo" id="missNota"></p>
+      </div>
+      <div class="pannello" id="p-buoni" hidden>
+        <ul class="buoni" id="listaBuoni"></ul>
+        <p class="vuoto" id="vuotoBuoni" hidden>Ancora nessun buono. Regalatene uno, oppure compratelo coi cuori delle missioni.</p>
+        <button class="principale" type="button" id="nuovoBuono">+ Regala o compra un buono</button>
+      </div>
+    </section>
   </main>
 
   <nav class="menu" id="menu">
-    <button type="button" data-vista="desideri" class="qui"><span>🎁</span>Desideri</button>
-    <button type="button" data-vista="posti"><span>📍</span>Posti</button>
-    <button type="button" data-vista="ricordi"><span>📅</span>Ricordi</button>
-    <button type="button" data-vista="diario"><span>😂</span>Diario</button>
-    <button type="button" data-vista="missioni"><span>⭐</span>Missioni</button>
+    <button type="button" data-vista="oggi" class="qui"><svg class="ic"><use href="#i-oggi"/></svg>Oggi</button>
+    <button type="button" data-vista="desideri"><svg class="ic"><use href="#i-desideri"/></svg>Desideri</button>
+    <button type="button" data-vista="posti"><svg class="ic"><use href="#i-posti"/></svg>Posti</button>
+    <button type="button" data-vista="insieme"><svg class="ic"><use href="#i-insieme"/></svg>Insieme</button>
+    <button type="button" data-vista="gioco"><svg class="ic"><use href="#i-gioco"/></svg>Gioco</button>
   </nav>
 </div>
 
@@ -89,9 +163,9 @@
   <div class="campo">
     <span class="etichetta">Quanto lo desidera</span>
     <div class="cuori-scelta" id="fDesCuori">
-      <button type="button" data-c="1" aria-label="1 cuore">❤️</button>
-      <button type="button" data-c="2" aria-label="2 cuori">❤️</button>
-      <button type="button" data-c="3" aria-label="3 cuori">❤️</button>
+      <button type="button" data-c="1" aria-label="1 cuore"><svg class="cu"><use href="#i-cuore"/></svg></button>
+      <button type="button" data-c="2" aria-label="2 cuori"><svg class="cu"><use href="#i-cuore"/></svg></button>
+      <button type="button" data-c="3" aria-label="3 cuori"><svg class="cu"><use href="#i-cuore"/></svg></button>
     </div>
   </div>
   <div class="campo riga-foto">
@@ -114,6 +188,7 @@
   <a class="principale" id="dApri" target="_blank" rel="noopener">Apri nel negozio</a>
   <div class="tasti-secondari">
     <button type="button" id="dPreso">✔ Preso</button>
+    <button type="button" id="dSvela" hidden>🎁 Regalato</button>
     <button type="button" id="dModifica">Modifica</button>
     <button type="button" id="dTogli" class="pericolo">Togli</button>
   </div>
@@ -123,8 +198,16 @@
   <div class="foglio-testa"><h2 id="fPosTitolo">Nuovo posto</h2><button type="button" class="chiudi" aria-label="Chiudi">✕</button></div>
   <div id="fPosCerca">
     <div class="riga-link">
-      <input type="search" id="fPosQ" placeholder="Nome del posto e città">
+      <input type="search" id="fPosQ" placeholder="Un nome, o un tipo: pizzeria, sushi…">
       <button type="button" id="fPosVai">Cerca</button>
+    </div>
+    <div class="vicino-a"><span>Vicino a</span>
+      <div class="scelta piccola" id="fPosVicino">
+        <button type="button" data-v="mappa" class="si">Mappa</button>
+        <button type="button" data-v="lui">🏠 Lui</button>
+        <button type="button" data-v="lei">🏠 Lei</button>
+        <button type="button" data-v="io">📍 Io</button>
+      </div>
     </div>
     <ul class="risultati" id="fPosRisultati"></ul>
     <button type="button" class="secondario" id="fPosCentro">Mettilo al centro della mappa</button>
@@ -132,6 +215,7 @@
   <div id="fPosDati" hidden>
     <label class="campo"><span class="etichetta">Nome</span><input type="text" id="fPosNome" maxlength="80"></label>
     <p class="aiuto" id="fPosIndirizzo"></p>
+    <a class="link-maps" id="fPosMaps" target="_blank" rel="noopener" hidden>Apri in Google Maps ↗</a>
     <div class="campo">
       <div class="scelta piccola" id="fPosStato">
         <button type="button" data-stato="da" class="si">Da provare</button>
@@ -168,17 +252,43 @@
   <button type="button" class="secondario pericolo" id="fCaseTogli" hidden>Togli questa casa</button>
 </form>
 
+<form class="foglio" id="fBuono" autocomplete="off">
+  <div class="foglio-testa"><h2>Nuovo buono</h2><button type="button" class="chiudi" aria-label="Chiudi">✕</button></div>
+  <div class="campo">
+    <span class="etichetta">Per chi è</span>
+    <div class="scelta piccola" id="fBuoChi">
+      <button type="button" data-chi="lui">Lui</button>
+      <button type="button" data-chi="lei" class="si">Lei</button>
+    </div>
+  </div>
+  <div class="campo">
+    <span class="etichetta">Come</span>
+    <div class="scelta piccola" id="fBuoCome">
+      <button type="button" data-come="regalo" class="si">🎁 Lo regali tu</button>
+      <button type="button" data-come="cuori" id="fBuoCuori">❤ Coi suoi cuori</button>
+    </div>
+  </div>
+  <div class="catalogo" id="fBuoCatalogo"></div>
+  <div class="riga-link" id="fBuoMio">
+    <input type="text" id="fBuoTesto" maxlength="50" placeholder="Oppure scrivilo tu: «vale un…»">
+    <input type="number" id="fBuoCosto" min="5" max="500" step="5" value="20" inputmode="numeric" aria-label="Quanti cuori costa">
+  </div>
+  <button class="principale" type="submit" id="fBuoVai">Regala il buono</button>
+</form>
+
 <form class="foglio" id="fImpostazioni" autocomplete="off">
-  <div class="foglio-testa"><h2>Voi due</h2><button type="button" class="chiudi" aria-label="Chiudi">✕</button></div>
+  <div class="foglio-testa"><h2>Noi</h2><button type="button" class="chiudi" aria-label="Chiudi">✕</button></div>
+  <p class="aiuto">Le cose da sapere di voi due. In arrivo qui: la scheda di ognuno (taglie, anello, fiori e pizza preferiti) e le vostre canzoni.</p>
   <label class="campo"><span class="etichetta">Il nome di lui</span><input type="text" id="iLui" maxlength="16"></label>
   <label class="campo"><span class="etichetta">Il nome di lei</span><input type="text" id="iLei" maxlength="16"></label>
   <div class="campo collega" id="iCollega" hidden></div>
   <div class="campo">
-    <span class="etichetta">Stile (per provarli)</span>
-    <div class="scelta piccola" id="iStile">
-      <button type="button" data-stile="missioni">Missioni</button>
-      <button type="button" data-stile="tramonto">Tramonto</button>
-    </div>
+    <span class="etichetta">Il colore di <span class="nLui">Lui</span> <small>(la luce in alto a destra)</small></span>
+    <div class="colori" id="iColoreLui"></div>
+  </div>
+  <div class="campo">
+    <span class="etichetta">Il colore di <span class="nLei">Lei</span> <small>(la luce in basso a sinistra)</small></span>
+    <div class="colori" id="iColoreLei"></div>
   </div>
   <button class="principale" type="submit">Fatto</button>
 </form>
@@ -236,9 +346,14 @@
 <script src="js/nube.js"></script>
 <script src="js/dati.js"></script>
 <script src="js/mappa.js"></script>
+<script src="js/vicini.js"></script>
 <script src="js/app.js"></script>
 <script src="js/desideri.js"></script>
 <script src="js/posti.js"></script>
+<script src="js/calendario.js"></script>
+<script src="js/gioco.js"></script>
+<script src="js/oggi.js"></script>
 <script src="js/accesso.js"></script>
+<script src="js/condividi.js"></script>
 </body>
 </html>

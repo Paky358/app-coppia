@@ -1,4 +1,4 @@
-// APP — tasti in basso, fogli che salgono, avvisi, nomi e stile.
+// APP — tasti in basso, fogli che salgono, avvisi, nomi e colori.
 (function () {
   const $ = s => document.querySelector(s);
   // #finti riempie liste di esempio, ma solo se sul telefono non c'è ancora niente (così riaprire il link non cancella quello che si è aggiunto)
@@ -20,16 +20,18 @@
       $(id).classList.add("su"); $("#velo").classList.add("su");
     },
     chiudi() { document.querySelectorAll(".foglio.su").forEach(f => f.classList.remove("su")); $("#velo").classList.remove("su"); },
-    vista: "desideri",
+    vista: "oggi",
     allaVista: [],   // funzioni chiamate quando si cambia schermata
   };
 
   $("#velo").addEventListener("click", App.chiudi);
+  // passare a una schermata da codice (per esempio dopo «Condividi»)
+  App.vai = v => { const b = $('#menu [data-vista="' + v + '"]'); if (b && App.vista !== v) b.click(); };
   document.querySelectorAll(".foglio .chiudi").forEach(b => b.addEventListener("click", App.chiudi));
   Dati.ascolta((cosa, testo) => { if (cosa === "errore") App.avviso(testo); });
 
   // ---- cinque tasti in basso ----
-  const TITOLI = { desideri: "Desideri", posti: "Posti", ricordi: "Ricordi", diario: "Diario", missioni: "Missioni" };
+  const TITOLI = { oggi: "Oggi", desideri: "Desideri", posti: "Posti", insieme: "Insieme", gioco: "Gioco" };
   $("#menu").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b || b.dataset.vista === App.vista) return;
     App.vista = b.dataset.vista;
@@ -38,6 +40,27 @@
     $("#titolo").textContent = TITOLI[App.vista];
     App.allaVista.forEach(f => f(App.vista));
   });
+
+  // ---- la riga che spiega una sezione la prima volta: «Ho capito» la nasconde (su questo telefono) ----
+  const CAPITO = "coppia.capito";
+  let capiti = []; try { capiti = JSON.parse(localStorage.getItem(CAPITO) || "[]"); } catch (e) {}
+  document.querySelectorAll(".capito").forEach(c => {
+    c.hidden = capiti.includes(c.dataset.capito);
+    c.querySelector("button").addEventListener("click", () => {
+      c.hidden = true; capiti.push(c.dataset.capito);
+      try { localStorage.setItem(CAPITO, JSON.stringify(capiti)); } catch (e) {}
+      App.allaVista.forEach(f => f(App.vista));   // chi ha misure (la mappa) si sistema
+    });
+  });
+
+  // ---- linguette dentro una sezione (Calendario · Ricordi · Diario): si mostra un pannello solo ----
+  App.linguette = function (box, cb) {
+    App.pillole(box, b => {
+      box.parentNode.querySelectorAll(":scope > .pannello").forEach(p => { p.hidden = p.id !== "p-" + b.dataset.p; });
+      cb && cb(b.dataset.p);
+    });
+  };
+  App.apriLinguetta = (box, p) => { const b = box.querySelector('[data-p="' + p + '"]'); if (b && !b.classList.contains("si")) b.click(); };
 
   // ---- scelte a pillole: si accende solo il tasto toccato ----
   App.pillole = function (box, cb) {
@@ -59,27 +82,45 @@
     document.querySelectorAll(".nLui").forEach(b => b.textContent = n.lui);
     document.querySelectorAll(".nLei").forEach(b => b.textContent = n.lei);
   }
-  function mostraStile() {
-    const s = Dati.stile();
-    document.documentElement.dataset.stile = s;
-    document.querySelector('meta[name="theme-color"]').content = s === "tramonto" ? "#fdf1ea" : "#062743";
-    App.pillolaSu($("#iStile"), "stile", s);
+  // i due colori della coppia: le luci dello sfondo e le cose di lui e di lei (i colori veri stanno in css/app.css)
+  const COLORI = ["giallo", "arancio", "rosso", "rosa", "viola", "blu", "azzurro", "turchese", "verde", "caramello"];
+  function mostraColori() {
+    const c = Dati.colori(), s = document.documentElement.style, io = Dati.io() || "lui";
+    for (const chi of ["lui", "lei"]) {
+      const x = COLORI.includes(c[chi]) ? c[chi] : (chi === "lui" ? "blu" : "giallo");
+      s.setProperty("--" + chi + "-luce", "var(--" + x + "-luce)"); s.setProperty("--" + chi + "-scuro", "var(--" + x + "-scuro)");
+      App.pillolaSu($(chi === "lui" ? "#iColoreLui" : "#iColoreLei"), "colore", x);
+    }
+    s.setProperty("--mio", "var(--" + io + "-scuro)");
   }
+  [["#iColoreLui", "lui"], ["#iColoreLei", "lei"]].forEach(([sel, chi]) => {
+    const box = $(sel);
+    COLORI.forEach(x => {
+      const b = document.createElement("button"); b.type = "button"; b.dataset.colore = x;
+      b.style.setProperty("--c", "var(--" + x + "-luce)"); b.style.setProperty("--c2", "var(--" + x + "-scuro)");
+      b.setAttribute("aria-label", x); box.appendChild(b);
+    });
+    box.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b || b.classList.contains("si")) return;
+      Dati.cambiaColore(chi, b.dataset.colore); mostraColori(); App.vibra();
+    });
+  });
   App.nome = chi => Dati.nomi()[chi];
-  mostraNomi(); mostraStile();
+  mostraNomi(); mostraColori();
 
   $("#apriImpostazioni").addEventListener("click", () => {
     const n = Dati.nomi(); $("#iLui").value = n.lui; $("#iLei").value = n.lei;
-    App.pillolaSu($("#iStile"), "stile", Dati.stile());
     App.apri("#fImpostazioni");
   });
-  App.pillole($("#iStile"), b => { Dati.cambiaStile(b.dataset.stile); mostraStile(); App.vibra(); });
   $("#fImpostazioni").addEventListener("submit", e => {
     e.preventDefault();
     Dati.cambiaNomi({ lui: $("#iLui").value.trim() || "Lui", lei: $("#iLei").value.trim() || "Lei" });
     mostraNomi(); App.chiudi();
   });
-  Dati.ascolta(cosa => { if (cosa === "nomi" || cosa === "tutto") mostraNomi(); });
+  Dati.ascolta(cosa => {
+    if (cosa === "nomi" || cosa === "tutto") mostraNomi();
+    if (cosa === "colori" || cosa === "coppia" || cosa === "tutto") mostraColori();
+  });
 
   // icona sul telefono e apertura anche senza rete (solo da un indirizzo sicuro: online o localhost)
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost") && !/[?&]finto=/.test(location.search))

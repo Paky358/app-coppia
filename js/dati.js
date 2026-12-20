@@ -8,10 +8,13 @@
   const ascolti = [];
   const emetti = (cosa, id) => ascolti.forEach(f => { try { f(cosa, id); } catch (e) { console.error(e); } });
   const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  // lo stile resta su ogni telefono (finché non lo sceglie la coppia)
-  const STILE = "coppia.stile";
-  const stileBase = { stile: () => localStorage.getItem(STILE) || "missioni", cambiaStile(s) { localStorage.setItem(STILE, s); emetti("stile"); } };
 
+  // giorni insieme d'esempio: qualche giorno in questo mese (prima di oggi) e nel mese scorso
+  function giorniFinti() {
+    const g = {}, oggi = new Date(), k = x => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+    for (const n of [1, 3, 4, 8, 11, 15, 16, 22, 26, 29, 33, 36, 40]) { const x = new Date(oggi); x.setDate(oggi.getDate() - n); g[k(x)] = true; }
+    return g;
+  }
   function datiFinti() {
     const ora = Date.now();
     return {
@@ -33,10 +36,9 @@
   // ===================== MODO LOCALE (un telefono solo) =====================
   function locale() {
     const CHIAVE = "coppia.v1";
-    const vuoto = () => ({ nomi: { lui: "Lui", lei: "Lei" }, case: { lui: null, lei: null }, desideri: [], posti: [] });
+    const vuoto = () => ({ nomi: { lui: "Lui", lei: "Lei" }, colori: { lui: "blu", lei: "giallo" }, case: { lui: null, lei: null }, giorni: {}, fatte: {}, buoni: {}, desideri: [], posti: [] });
     let stato;
     try { stato = Object.assign(vuoto(), JSON.parse(localStorage.getItem(CHIAVE) || "{}")); } catch (e) { stato = vuoto(); }
-    if (stato.stile && !localStorage.getItem(STILE)) localStorage.setItem(STILE, stato.stile);   // dalla prima versione
     function salva(cosa, id) {
       try { localStorage.setItem(CHIAVE, JSON.stringify(stato)); } catch (e) { emetti("errore", "Spazio finito sul telefono: togli qualche foto"); }
       emetti(cosa, id);
@@ -51,18 +53,35 @@
       };
     }
     return Object.assign({
-      nube: false, stato: () => "pronto", io: () => null,
+      nube: false, stato: () => "pronto", io: () => null, chiDi: () => null,
       desideri: lista("desideri"), posti: lista("posti"),
       nomi: () => Object.assign({}, stato.nomi),
       cambiaNomi(n) { stato.nomi = Object.assign(stato.nomi, n); salva("nomi"); },
+      // i due colori della coppia (nomi da css/app.css: "giallo", "blu"…)
+      colori: () => Object.assign({ lui: "blu", lei: "giallo" }, stato.colori),
+      cambiaColore(chi, c) { stato.colori = Object.assign({ lui: "blu", lei: "giallo" }, stato.colori, { [chi]: c }); salva("colori"); },
       // le due case: { lat, lng, indirizzo } oppure null
       case: () => Object.assign({ lui: null, lei: null }, stato.case),
       cambiaCasa(chi, casa) { stato.case = Object.assign({ lui: null, lei: null }, stato.case, { [chi]: casa }); salva("case"); },
+      // i giorni in cui vi siete visti: { "2026-12-20": true, … }
+      giorni: () => Object.assign({}, stato.giorni),
+      cambiaGiorno(giorno, si) { stato.giorni = Object.assign({}, stato.giorni, { [giorno]: !!si }); salva("giorni"); },
+      // missioni fatte e buoni: { chiave: {…} }; quando:true / usato:true = adesso; null = togli
+      mappa: nome => Object.assign({}, stato[nome]),
+      cambiaMappa(nome, chiave, v) {
+        stato[nome] = Object.assign({}, stato[nome]);
+        if (v) { v = Object.assign({}, v); for (const c of ["quando", "usato"]) if (v[c] === true) v[c] = Date.now(); stato[nome][chiave] = v; }
+        else delete stato[nome][chiave];
+        salva(nome);
+      },
       finti(soloSeVuoto) {
         if (soloSeVuoto && (stato.desideri.length || stato.posti.length)) return;
-        stato = Object.assign(vuoto(), datiFinti(), { case: { lui: { lat: 40.8455, lng: 14.2395, indirizzo: "Napoli (esempio)" }, lei: null } }); salva("tutto");
+        stato = Object.assign(vuoto(), datiFinti(), { colori: stato.colori || vuoto().colori, case: { lui: { lat: 40.8455, lng: 14.2395, indirizzo: "Napoli (esempio)" }, lei: null }, giorni: giorniFinti(), fatte: {
+          "prova-W1:m03": { chi: "lui", quando: Date.now() - 3 * 864e5 }, "prova-W1:m09": { chi: "lei", quando: Date.now() - 5 * 864e5 } }, buoni: {
+          b1: { titolo: "Vale un massaggio", emoji: "💆", di: "lei", da: "lui", come: "regalo", costo: 0, usato: false, quando: Date.now() - 2 * 864e5 },
+          b2: { titolo: "Scelgo io il film", emoji: "🎬", di: "lui", da: "lei", come: "cuori", costo: 10, usato: Date.now() - 864e5, quando: Date.now() - 4 * 864e5 } } }); salva("tutto");
       },
-    }, stileBase);
+    });
   }
 
   window.Dati = Object.assign(
@@ -70,5 +89,4 @@
     window.FINTO_FIREBASE ? MotoreNube({ finto: true }, emetti) : (window.CONFIG_NUBE && !/[?&]locale=1/.test(location.search) ? MotoreNube(window.CONFIG_NUBE, emetti) : locale()),
     { ascolta(f) { ascolti.push(f); } }
   );
-  if (!window.Dati.stile) Object.assign(window.Dati, stileBase);
 })();

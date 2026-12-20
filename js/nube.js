@@ -5,7 +5,11 @@
 // Come stanno i dati (niente liste dentro le liste):
 //   utenti/{uid}               { coppia }                         solo il proprio
 //   inviti/{CODICE}            { coppia, da, per, creato }        si legge solo sapendo il codice (niente elenco)
-//   coppie/{id}                { membri:[uid], chi:{uid:"lui"|"lei"}, nomi:{lui,lei}, case:{lui:{lat,lng,indirizzo}|null, lei:…}, codice, creata }
+//   coppie/{id}                { membri:[uid], chi:{uid:"lui"|"lei"}, nomi:{lui,lei}, case:{lui:{lat,lng,indirizzo}|null, lei:…},
+//                              giorni:{"2026-12-20":true, …} (i giorni in cui vi siete visti; false = tolto),
+//                              fatte:{"2026-W51:m07":{chi,quando}} (missioni fatte), buoni:{id:{titolo,emoji,di,da,come,costo,usato,quando}},
+//                              colori:{lui:"blu",lei:"giallo"} (i due colori scelti in «Noi»), codice, creata }
+//   (giorni, missioni e buoni stanno nel foglio della coppia: così non servono regole nuove)
 //   coppie/{id}/desideri/{id}  { di, nome, link, cuori, preso, foto, da, creato }
 //   coppie/{id}/posti/{id}     { nome, indirizzo, lat, lng, stato, votoLui, votoLei, nota, da, creato }
 // Le regole di sicurezza da incollare in Firebase sono in strumenti/regole-firestore.txt.
@@ -57,6 +61,17 @@ window.MotoreNube = function (config, emetti) {
   }
   const ts = () => firebase.firestore.FieldValue.serverTimestamp();
   const millis = t => (t && t.toMillis) ? t.toMillis() : (typeof t === "number" ? t : Date.now());
+  // missioni fatte e buoni: mappe nel foglio della coppia; le ore del server diventano numeri
+  const MAPPE = ["fatte", "buoni"];
+  function normaMappa(m) {
+    const o = {};
+    for (const [k, v] of Object.entries(m || {})) {
+      if (!v) continue;
+      o[k] = Object.assign({}, v);
+      for (const c of ["quando", "usato"]) if (v[c] && typeof v[c] === "object") o[k][c] = millis(v[c]);
+    }
+    return o;
+  }
   function daDoc(d) { const x = d.data({ serverTimestamps: "estimate" }); x.id = d.id; x.creato = millis(x.creato); return x; }
 
   function lascia() {
@@ -68,9 +83,11 @@ window.MotoreNube = function (config, emetti) {
     if (!coppia || coppia.id !== id) { liste.desideri = []; liste.posti = []; }
     staccaCoppia.push(db.doc("coppie/" + id).onSnapshot(s => {
       if (!s.exists) return;
-      const d = s.data();
-      const prima = JSON.stringify(nomi), primaCase = JSON.stringify(coppia && coppia.case || null);
-      coppia = { id, membri: d.membri || [], chi: d.chi || {}, nomi: d.nomi || nomi, codice: d.codice || null, case: Object.assign({ lui: null, lei: null }, d.case) };
+      const d = s.data({ serverTimestamps: "estimate" });
+      const primaMappe = MAPPE.map(m => JSON.stringify(coppia && coppia[m] || {}));
+      const prima = JSON.stringify(nomi), primaCase = JSON.stringify(coppia && coppia.case || null), primaGiorni = JSON.stringify(coppia && coppia.giorni || {}), primaColori = JSON.stringify(coppia && coppia.colori || {});
+      coppia = { id, membri: d.membri || [], chi: d.chi || {}, nomi: d.nomi || nomi, codice: d.codice || null, case: Object.assign({ lui: null, lei: null }, d.case), giorni: Object.assign({}, d.giorni), colori: Object.assign({}, d.colori) };
+      MAPPE.forEach(m => { coppia[m] = normaMappa(d[m]); });
       nomi = Object.assign({ lui: "Lui", lei: "Lei" }, coppia.nomi);
       // chi ha creato la coppia toglie l'invito quando entra l'altro (il codice non serve più)
       if (coppia.membri.length >= 2 && coppia.codice && coppia.chi[uid] && d.creatore === uid) {
@@ -80,6 +97,9 @@ window.MotoreNube = function (config, emetti) {
       salvaCopia();
       if (JSON.stringify(nomi) !== prima) emetti("nomi");
       if (JSON.stringify(coppia.case) !== primaCase) emetti("case");
+      if (JSON.stringify(coppia.giorni) !== primaGiorni) emetti("giorni");
+      if (JSON.stringify(coppia.colori) !== primaColori) emetti("colori");
+      MAPPE.forEach((m, i) => { if (JSON.stringify(coppia[m]) !== primaMappe[i]) emetti(m); });
       emetti("coppia");
       cambiaStato("pronto");
     }, e => { console.error(e); lascia(); cambiaStato("senza-coppia"); }));
@@ -129,6 +149,7 @@ window.MotoreNube = function (config, emetti) {
     nube: true,
     stato: () => stato,                     // "accesso" | "senza-coppia" | "pronto" | "senza-rete" | "errore-accesso"
     io: () => (coppia && coppia.chi[uid]) || null,
+    chiDi: u => (coppia && coppia.chi[u]) || null,   // "lui"/"lei" di chi ha aggiunto una cosa
     collegati: () => coppia ? coppia.membri.length : 0,
     codice: () => coppia && coppia.membri.length < 2 ? coppia.codice : null,
     desideri: lista("desideri"), posti: lista("posti"),
@@ -138,6 +159,28 @@ window.MotoreNube = function (config, emetti) {
       if (db && coppia) db.doc("coppie/" + coppia.id).update({ nomi }).catch(errore);
     },
     case: () => Object.assign({ lui: null, lei: null }, coppia && coppia.case),
+    colori: () => Object.assign({ lui: "blu", lei: "giallo" }, coppia && coppia.colori),
+    cambiaColore(chi, c) {
+      if (!db || !coppia) return emetti("errore", "Un attimo: l'app si sta collegando");
+      coppia.colori = Object.assign({}, coppia.colori, { [chi]: c }); emetti("colori");   // si vede subito
+      db.doc("coppie/" + coppia.id).update({ ["colori." + chi]: c }).catch(errore);
+    },
+    giorni: () => Object.assign({}, coppia && coppia.giorni),
+    cambiaGiorno(giorno, si) {
+      if (!db || !coppia) return emetti("errore", "Un attimo: l'app si sta collegando");
+      coppia.giorni = Object.assign({}, coppia.giorni, { [giorno]: !!si }); emetti("giorni");   // si vede subito
+      db.doc("coppie/" + coppia.id).update({ ["giorni." + giorno]: !!si }).catch(errore);
+    },
+    // valori con quando:true / usato:true → l'ora del server
+    mappa: nome => Object.assign({}, coppia && coppia[nome]),
+    cambiaMappa(nome, chiave, v) {
+      if (!db || !coppia) return emetti("errore", "Un attimo: l'app si sta collegando");
+      const qui = v && Object.assign({}, v), su = v && Object.assign({}, v);
+      for (const c of ["quando", "usato"]) if (v && v[c] === true) { qui[c] = Date.now(); su[c] = ts(); }
+      coppia[nome] = Object.assign({}, coppia[nome]); if (qui) coppia[nome][chiave] = qui; else delete coppia[nome][chiave];
+      emetti(nome);
+      db.doc("coppie/" + coppia.id).update({ [nome + "." + chiave]: su || null }).catch(errore);
+    },
     cambiaCasa(chi, casa) {
       if (!db || !coppia) return emetti("errore", "Un attimo: l'app si sta collegando");
       coppia.case = Object.assign({ lui: null, lei: null }, coppia.case, { [chi]: casa }); emetti("case");   // si vede subito

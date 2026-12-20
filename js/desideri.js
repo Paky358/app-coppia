@@ -6,7 +6,9 @@
   let chi = "tutti", aperto = null, inModifica = null, ultimoChi = "lei", fotoNuova;
 
   const negozio = link => { try { return new URL(link).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
-  const cuori = n => "❤️".repeat(n) + "🤍".repeat(3 - n);
+  // i cuoricini (quanto lo desidera): 3 icone, le prime n piene
+  const CU = '<svg class="cu"><use href="#i-cuore"/></svg>';
+  const cuori = (box, n) => { box.innerHTML = '<span class="cuoricini">' + CU.repeat(3) + "</span>"; box.firstChild.querySelectorAll(".cu").forEach((s, i) => s.classList.toggle("pieno", i < n)); };
   // prende il primo indirizzo web da un testo (quando si condivide arriva spesso «Guarda questo! https://…»)
   const trovaLink = t => { const m = String(t || "").match(/https?:\/\/[^\s<>"']+/i); return m ? m[0] : ""; };
   // prova a capire il nome dal link (es. amazon.it/Borsa-Tracolla-Donna/dp/… → «Borsa tracolla donna»)
@@ -21,6 +23,11 @@
     return n ? n[0].toUpperCase() + n.slice(1).toLowerCase() : "";
   }
 
+  // «preso di nascosto»: chi compra il desiderio dell'altro lo segna preso, ma chi lo desidera non lo vede
+  // finché non si tocca «Regalato». (Senza collegamento non si sa chi tiene il telefono: si vede tutto, col 🤫.)
+  const segreto = d => !!(d.preso && d.presoDa && d.presoDa !== d.di && !d.svelato);
+  const presoQui = d => !!d.preso && !(segreto(d) && Dati.io() === d.di);
+
   // ---- una riga della lista: si crea una volta e poi si aggiorna solo lei ----
   function disegna(d) {
     let li = righe.get(d.id);
@@ -31,12 +38,14 @@
     }
     const foto = li.querySelector(".des-foto");
     if (d.foto) { if (!foto.firstChild || foto.firstChild.src !== d.foto) foto.innerHTML = '<img alt="">', foto.firstChild.src = d.foto; }
-    else foto.textContent = "🎁";
+    else if (!foto.querySelector("svg")) foto.innerHTML = '<svg class="ic"><use href="#i-desideri"/></svg>';
+    li.dataset.di = d.di;
     const c = li.querySelector(".des-chi"); c.className = "des-chi " + d.di; c.innerHTML = "Desiderio di <b></b>"; c.lastChild.textContent = App.nome(d.di);
     li.querySelector(".des-nome").textContent = d.nome;
-    li.querySelector(".des-riga").textContent = cuori(d.cuori) + (d.link ? "  ·  " + negozio(d.link) : "");
-    li.classList.toggle("preso", !!d.preso);
-    li.querySelector(".des-preso-etichetta").hidden = !d.preso;
+    const riga = li.querySelector(".des-riga"); cuori(riga, d.cuori); if (d.link) riga.append("  ·  " + negozio(d.link));
+    const preso = presoQui(d), et = li.querySelector(".des-preso-etichetta");
+    li.classList.toggle("preso", preso);
+    et.hidden = !preso; et.textContent = segreto(d) ? "🤫 Sorpresa" : "Preso";
     li.hidden = !(chi === "tutti" || chi === d.di);
     return li;
   }
@@ -67,12 +76,15 @@
   // ---- dettaglio ----
   function riempiDettaglio(d) {
     $("#dTitolo").textContent = d.nome;
-    $("#dChi").textContent = "Desiderio di " + App.nome(d.di) + (d.preso ? " · preso ✔" : "");
-    $("#dCuori").textContent = cuori(d.cuori);
+    const preso = presoQui(d);
+    $("#dChi").textContent = "Desiderio di " + App.nome(d.di) + (!preso ? "" : segreto(d)
+      ? " · preso di nascosto 🤫 " + App.nome(d.di) + " non lo vede" : " · preso ✔");
+    cuori($("#dCuori"), d.cuori);
     $("#dNegozio").textContent = d.link ? negozio(d.link) : "Nessun link salvato";
     $("#dFoto").hidden = !d.foto; if (d.foto) $("#dFoto").src = d.foto;
     $("#dApri").hidden = !d.link; if (d.link) $("#dApri").href = d.link;
-    $("#dPreso").textContent = d.preso ? "↩ Da prendere" : "✔ Preso";
+    $("#dPreso").textContent = preso ? "↩ Annulla" : "✔ Preso";
+    $("#dSvela").hidden = !(preso && segreto(d));
   }
   lista.addEventListener("click", e => {
     const li = e.target.closest(".des"); if (!li) return;
@@ -80,8 +92,17 @@
   });
   lista.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("des")) e.target.click(); });
   $("#dPreso").addEventListener("click", () => {
-    const d = Dati.desideri.uno(aperto); Dati.desideri.cambia(aperto, { preso: !d.preso });
-    App.vibra(d.preso ? 25 : 12); App.avviso(d.preso ? "Segnato come preso 🎉" : "Di nuovo da prendere");
+    const d = Dati.desideri.uno(aperto);
+    if (presoQui(d)) { Dati.desideri.cambia(aperto, { preso: false, presoDa: null, svelato: false }); App.vibra(); App.avviso("Di nuovo da prendere"); return; }
+    const da = Dati.io() || (d.di === "lui" ? "lei" : "lui");   // senza collegamento: lo prende l'altro
+    Dati.desideri.cambia(aperto, { preso: true, presoDa: da, svelato: false });
+    App.vibra(25);
+    App.avviso(da !== d.di ? "Preso di nascosto 🤫 " + App.nome(d.di) + " non lo vede" : "Segnato come preso 🎉");
+  });
+  // dopo averlo regalato: adesso lo vedono tutti e due
+  $("#dSvela").addEventListener("click", () => {
+    const d = Dati.desideri.uno(aperto);
+    Dati.desideri.cambia(aperto, { svelato: true }); App.vibra(25); App.avviso("Regalato 🎁 ora lo vede anche " + App.nome(d.di));
   });
   $("#dTogli").addEventListener("click", () => {
     if (!confirm("Togliere questo desiderio?")) return;
@@ -120,6 +141,13 @@
     $("#aiutoIncolla").hidden = true;
     return true;
   }
+  // un link arrivato con «Condividi» da un negozio: si apre «Nuovo desiderio» già col link e, se c'è, il nome
+  App.desiderioDaCondiviso = function (info) {
+    App.vai("desideri");
+    apriModulo(null);
+    mettiLink(info.link);
+    if (info.nome && !/^https?:/i.test(info.nome)) $("#fDesNome").value = info.nome;
+  };
   $("#fDesLink").addEventListener("paste", e => { const t = e.clipboardData && e.clipboardData.getData("text"); if (t && mettiLink(t)) e.preventDefault(); });
   $("#fDesLink").addEventListener("change", e => mettiLink(e.target.value));
   $("#incolla").addEventListener("click", async () => {
