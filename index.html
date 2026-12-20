@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="it" data-stile="missioni">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#062743">
+<title>Noi due</title>
+<link rel="icon" href="img/icona-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+
+  <header class="testa">
+    <h1 id="titolo">Desideri</h1>
+    <button class="coppia" id="apriImpostazioni" type="button" aria-label="Nomi e stile"><span id="nomeLui">Lui</span> 💞 <span id="nomeLei">Lei</span></button>
+  </header>
+
+  <main>
+    <!-- DESIDERI -->
+    <section class="vista attiva" id="v-desideri">
+      <div class="scelta" id="sceltaChi" role="tablist">
+        <button type="button" data-chi="tutti" class="si">Tutti</button>
+        <button type="button" data-chi="lui">Lui</button>
+        <button type="button" data-chi="lei">Lei</button>
+      </div>
+      <ul class="lista" id="listaDesideri"></ul>
+      <p class="vuoto" id="vuotoDesideri" hidden>Nessun desiderio qui. Aggiungi il primo: basta il nome e il link del negozio.</p>
+      <button class="principale" type="button" id="nuovoDesiderio">+ Aggiungi desiderio</button>
+    </section>
+
+    <!-- POSTI -->
+    <section class="vista" id="v-posti">
+      <div class="scelta" id="sceltaStato">
+        <button type="button" data-stato="tutti" class="si">Tutti</button>
+        <button type="button" data-stato="da">Da provare</button>
+        <button type="button" data-stato="visto">Visitati</button>
+      </div>
+      <div class="mappa" id="mappa">
+        <div class="mappa-tasti">
+          <button type="button" id="zoomPiu" aria-label="Avvicina">+</button>
+          <button type="button" id="zoomMeno" aria-label="Allontana">−</button>
+          <button type="button" id="vicinoAMe" aria-label="Dove sono">◎</button>
+        </div>
+        <div class="mappa-credito">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
+      </div>
+      <ul class="striscia" id="striscia"></ul>
+      <button class="principale" type="button" id="nuovoPosto">+ Aggiungi posto</button>
+    </section>
+
+    <!-- IN ARRIVO -->
+    <section class="vista" id="v-ricordi"><div class="arrivo"><span>📅</span><h2>Ricordi</h2><p>In arrivo: il calendario con le vostre giornate da ricordare.</p></div></section>
+    <section class="vista" id="v-diario"><div class="arrivo"><span>😂</span><h2>Diario</h2><p>In arrivo: le battute e le cose divertenti, anche a voce.</p></div></section>
+    <section class="vista" id="v-missioni"><div class="arrivo"><span>⭐</span><h2>Missioni</h2><p>In arrivo: piccole missioni da mandare all'altro, coi cuori in premio.</p></div></section>
+  </main>
+
+  <nav class="menu" id="menu">
+    <button type="button" data-vista="desideri" class="qui"><span>🎁</span>Desideri</button>
+    <button type="button" data-vista="posti"><span>📍</span>Posti</button>
+    <button type="button" data-vista="ricordi"><span>📅</span>Ricordi</button>
+    <button type="button" data-vista="diario"><span>😂</span>Diario</button>
+    <button type="button" data-vista="missioni"><span>⭐</span>Missioni</button>
+  </nav>
+</div>
+
+<!-- FOGLI CHE SALGONO DAL BASSO -->
+<div class="velo" id="velo"></div>
+
+<form class="foglio" id="fDesiderio" autocomplete="off">
+  <div class="foglio-testa"><h2 id="fDesTitolo">Nuovo desiderio</h2><button type="button" class="chiudi" aria-label="Chiudi">✕</button></div>
+  <div class="campo">
+    <span class="etichetta">Di chi è</span>
+    <div class="scelta piccola" id="fDesChi">
+      <button type="button" data-chi="lei" class="si">Lei</button>
+      <button type="button" data-chi="lui">Lui</button>
+    </div>
+  </div>
+  <label class="campo"><span class="etichetta">Link del negozio</span>
+    <div class="riga-link">
+      <input type="url" id="fDesLink" inputmode="url" placeholder="https://…">
+      <button type="button" id="incolla">Incolla link</button>
+    </div>
+  </label>
+  <p class="aiuto" id="aiutoIncolla" hidden></p>
+  <label class="campo"><span class="etichetta">Cos'è</span><input type="text" id="fDesNome" maxlength="80" placeholder="Es. borsa a tracolla"></label>
+  <div class="campo">
+    <span class="etichetta">Quanto lo desidera</span>
+    <div class="cuori-scelta" id="fDesCuori">
+      <button type="button" data-c="1" aria-label="1 cuore">❤️</button>
+      <button type="button" data-c="2" aria-label="2 cuori">❤️</button>
+      <button type="button" data-c="3" aria-label="3 cuori">❤️</button>
+    </div>
+  </div>
+  <div class="campo riga-foto">
+    <label class="tasto-foto"><input type="file" id="fDesFoto" accept="image/*" hidden><span id="fDesFotoTesto">📷 Aggiungi foto</span></label>
+    <img id="fDesFotoAnteprima" alt="" hidden>
+  </div>
+  <button class="principale" type="submit" id="fDesSalva">Salva desiderio</button>
+</form>
+
+<div class="foglio" id="fDettaglio">
+  <div class="foglio-testa"><h2 id="dTitolo"></h2><button type="button" class="chiudi" aria-label="Chiudi">✕</button></div>
+  <div class="dettaglio-corpo">
+    <img id="dFoto" alt="" hidden>
+    <div>
+      <p class="d-riga" id="dChi"></p>
+      <p class="d-cuori" id="dCuori"></p>
+      <p class="d-riga" id="dNegozio"></p>
+    </div>
+  </div>
+  <a class="principale" id="dApri" target="_blank" rel="noopener">Apri nel negozio</a>
+  <div class="tasti-secondari">
+    <button type="button" id="dPreso">✔ Preso</button>
+    <button type="button" id="dModifica">Modifica</button>
+    <button type="button" id="dTogli" class="pericolo">Togli</button>
+  </div>
+</div>
+
+<form class="foglio" id="fPosto" autocomplete="off">
+  <div class="foglio-testa"><h2 id="fPosTitolo">Nuovo posto</h2><button type="button" class="chiudi" aria-label="Chiudi">✕</button></div>
+  <div id="fPosCerca">
+    <div class="riga-link">
+      <input type="search" id="fPosQ" placeholder="Nome del posto e città">
+      <button type="button" id="fPosVai">Cerca</button>
+    </div>
+    <ul class="risultati" id="fPosRisultati"></ul>
+    <button type="button" class="secondario" id="fPosCentro">Mettilo al centro della mappa</button>
+  </div>
+  <div id="fPosDati" hidden>
+    <label class="campo"><span class="etichetta">Nome</span><input type="text" id="fPosNome" maxlength="80"></label>
+    <p class="aiuto" id="fPosIndirizzo"></p>
+    <div class="campo">
+      <div class="scelta piccola" id="fPosStato">
+        <button type="button" data-stato="da" class="si">Da provare</button>
+        <button type="button" data-stato="visto">Visitato</button>
+      </div>
+    </div>
+    <div class="campo voti" id="fPosVoti">
+      <span class="etichetta">Voto di <b class="nLui">Lui</b></span>
+      <div class="voto" data-chi="lui"></div>
+      <span class="etichetta">Voto di <b class="nLei">Lei</b></span>
+      <div class="voto" data-chi="lei"></div>
+    </div>
+    <label class="campo"><span class="etichetta">Nota</span><input type="text" id="fPosNota" maxlength="140" placeholder="Es. il tiramisù!"></label>
+    <div class="tasti-fondo">
+      <button type="button" class="pericolo" id="fPosTogli" hidden>Togli</button>
+      <button class="principale" type="submit">Salva posto</button>
+    </div>
+  </div>
+</form>
+
+<form class="foglio" id="fImpostazioni" autocomplete="off">
+  <div class="foglio-testa"><h2>Voi due</h2><button type="button" class="chiudi" aria-label="Chiudi">✕</button></div>
+  <label class="campo"><span class="etichetta">Il nome di lui</span><input type="text" id="iLui" maxlength="16"></label>
+  <label class="campo"><span class="etichetta">Il nome di lei</span><input type="text" id="iLei" maxlength="16"></label>
+  <div class="campo collega" id="iCollega" hidden></div>
+  <div class="campo">
+    <span class="etichetta">Stile (per provarli)</span>
+    <div class="scelta piccola" id="iStile">
+      <button type="button" data-stile="missioni">Missioni</button>
+      <button type="button" data-stile="tramonto">Tramonto</button>
+    </div>
+  </div>
+  <button class="principale" type="submit">Fatto</button>
+</form>
+
+<div class="avviso" id="avviso" role="status"></div>
+
+<!-- BENVENUTO: collegare i due telefoni (solo quando l'app è collegata a Firebase) -->
+<div class="benvenuto" id="benvenuto" hidden>
+  <div class="bv-scatola">
+    <div class="bv-cuore">💞</div>
+    <section id="bvAttesa">
+      <h1>Noi due</h1>
+      <p id="bvAttesaTesto">Un attimo, preparo l'app…</p>
+      <button class="principale" type="button" id="bvRiprova" hidden>Riprova</button>
+    </section>
+    <section id="bvScelta" hidden>
+      <h1>Noi due</h1>
+      <p>Colleghiamo i vostri due telefoni: uno di voi crea la coppia e manda il codice all'altro.</p>
+      <button class="principale" type="button" id="bvInizio">Inizio io</button>
+      <button class="secondario" type="button" id="bvHoCodice">Ho già un codice</button>
+    </section>
+    <form id="bvCrea" hidden autocomplete="off">
+      <h1>La vostra coppia</h1>
+      <div class="campo"><span class="etichetta">Io sono</span>
+        <div class="scelta piccola" id="bvIo"><button type="button" data-io="lui" class="si">Lui</button><button type="button" data-io="lei">Lei</button></div>
+      </div>
+      <label class="campo"><span class="etichetta">Il mio nome</span><input type="text" id="bvMio" maxlength="16" placeholder="Es. Joe"></label>
+      <label class="campo"><span class="etichetta">Il nome dell'altro</span><input type="text" id="bvAltro" maxlength="16" placeholder="Es. Giulia"></label>
+      <p class="bv-errore" id="bvCreaErrore" hidden></p>
+      <button class="principale" type="submit" id="bvCreaTasto">Crea la coppia</button>
+      <button class="indietro" type="button">← Indietro</button>
+    </form>
+    <section id="bvCodice" hidden>
+      <h1>Il vostro codice</h1>
+      <p class="bv-codice" id="bvCodiceTesto"></p>
+      <p>Mandalo all'altro telefono: apre il link e tocca «Entra». Il codice serve una volta sola.</p>
+      <button class="principale" type="button" id="bvManda">Manda il codice</button>
+      <button class="secondario" type="button" id="bvVaiApp">Vai all'app</button>
+    </section>
+    <form id="bvEntra" hidden autocomplete="off">
+      <h1>Entra nella coppia</h1>
+      <label class="campo"><span class="etichetta">Il codice che ti hanno mandato</span><input type="text" id="bvCodiceScritto" maxlength="9" placeholder="ES. K7P2QM" autocapitalize="characters" spellcheck="false"></label>
+      <p class="bv-errore" id="bvEntraErrore" hidden></p>
+      <button class="principale" type="submit" id="bvEntraTasto">Entra</button>
+      <button class="indietro" type="button">← Indietro</button>
+    </form>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script>
+  // prove: ?finto=nome usa il Firebase finto (due schede = due telefoni)
+  if (/[?&]finto=/.test(location.search)) document.write('<script src="js/finto-firebase.js"><\/script>');
+</script>
+<script src="js/nube.js"></script>
+<script src="js/dati.js"></script>
+<script src="js/mappa.js"></script>
+<script src="js/app.js"></script>
+<script src="js/desideri.js"></script>
+<script src="js/posti.js"></script>
+<script src="js/accesso.js"></script>
+</body>
+</html>
