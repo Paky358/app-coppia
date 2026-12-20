@@ -42,10 +42,12 @@
           <button type="button" id="zoomPiu" aria-label="Avvicina">+</button>
           <button type="button" id="zoomMeno" aria-label="Allontana">−</button>
           <button type="button" id="vicinoAMe" aria-label="Dove sono">◎</button>
+          <button type="button" id="vediTutti" aria-label="Vedi tutti i posti">⤢</button>
+          <button type="button" id="apriCase" aria-label="Le vostre case">🏠</button>
         </div>
         <div class="mappa-credito">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
       </div>
-      <ul class="striscia" id="striscia"></ul>
+      <ul class="lista-posti" id="listaPosti"></ul>
       <button class="principale" type="button" id="nuovoPosto">+ Aggiungi posto</button>
     </section>
 
@@ -148,6 +150,22 @@
       <button class="principale" type="submit">Salva posto</button>
     </div>
   </div>
+</form>
+
+<form class="foglio" id="fCase" autocomplete="off">
+  <div class="foglio-testa"><h2>Le vostre case</h2><button type="button" class="chiudi" aria-label="Chiudi">✕</button></div>
+  <div class="scelta piccola" id="fCaseChi">
+    <button type="button" data-chi="lui" class="si">Lui</button>
+    <button type="button" data-chi="lei">Lei</button>
+  </div>
+  <p class="aiuto casa-ora" id="fCaseOra"></p>
+  <div class="riga-link">
+    <input type="search" id="fCaseQ" placeholder="Via, numero e città">
+    <button type="button" id="fCaseVai">Cerca</button>
+  </div>
+  <ul class="risultati" id="fCaseRisultati"></ul>
+  <button type="button" class="secondario" id="fCaseCentro">Mettila al centro della mappa</button>
+  <button type="button" class="secondario pericolo" id="fCaseTogli" hidden>Togli questa casa</button>
 </form>
 
 <form class="foglio" id="fImpostazioni" autocomplete="off">

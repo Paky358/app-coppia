@@ -94,29 +94,42 @@ html[data-stile="missioni"] .des.preso { border-color: var(--cuore); opacity: .7
 .vuoto { color: var(--testo-2); text-align: center; padding: 30px 20px; margin: 0; flex: 1; }
 
 /* ====== POSTI ====== */
-.mappa { position: relative; flex: 1; min-height: 0; border-radius: var(--raggio); overflow: hidden; background: #cfd8dc; touch-action: none; border: 1px solid var(--bordo); }
-.mappa-mondo { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
-.mappa-strato { position: absolute; left: 0; top: 0; }
+.mappa { position: relative; flex: none; height: min(46dvh, 420px); border-radius: var(--raggio); overflow: hidden; background: #cfd8dc; touch-action: none; border: 1px solid var(--bordo); }
+.mappa-mondo { position: absolute; inset: 0; }
+.mappa-strato { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .mappa-strato img { position: absolute; width: 256px; height: 256px; user-select: none; -webkit-user-drag: none; pointer-events: none; }
-.segnaposto {
-  position: absolute; width: 34px; height: 34px; margin: -34px 0 0 -17px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
-  background: var(--accento); border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,.35); display: grid; place-items: center;
-}
-.segnaposto span { transform: rotate(45deg); font-size: 15px; }
-.segnaposto.visto { background: var(--cuore); }
-.segnaposto.scelto { z-index: 2; outline: 3px solid var(--testo); }
+.mappa-segni { position: absolute; inset: 0; pointer-events: none; }
+/* il segnaposto: zona da toccare di 44 px, punta sul posto, stessa misura a ogni zoom */
+.segnaposto { position: absolute; left: 0; top: 0; width: 44px; height: 46px; margin: -46px 0 0 -22px; display: grid; place-items: center; pointer-events: auto; will-change: transform; }
+.segnaposto span { width: 32px; height: 32px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--accento); border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,.35); display: grid; place-items: center; margin-top: -4px; }
+.segnaposto i { transform: rotate(45deg); font-style: normal; font-size: 14px; color: var(--su-accento); }
+.segnaposto.visto span { background: var(--cuore); }
+.segnaposto.visto i { color: var(--su-cuore); }
+.segnaposto.scelto { z-index: 2; }
+.segnaposto.scelto span { outline: 3px solid var(--testo); outline-offset: 1px; }
+.segnaposto.casa { margin-top: -22px; height: 44px; z-index: 1; }
+.segnaposto.casa span { transform: none; border-radius: 50%; background: #fff; border: 3px solid var(--accento); margin: 0; width: 34px; height: 34px; }
+.segnaposto.casa.lei span { border-color: var(--cuore); }
+.segnaposto.casa i { transform: none; font-size: 17px; }
 .mappa-tasti { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
-.mappa-tasti button { width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,.95); color: #222; font-size: 20px; font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.mappa-tasti button { width: 36px; height: 36px; border-radius: 10px; background: rgba(255,255,255,.95); color: #222; font-size: 19px; font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.3); display: grid; place-items: center; }
+#apriCase { font-size: 17px; }
 .mappa-credito { position: absolute; right: 0; bottom: 0; font-size: 10px; background: rgba(255,255,255,.8); color: #333; padding: 1px 5px; z-index: 3; }
 .mappa-credito a { color: #333; }
 
-.striscia { list-style: none; margin: 10px -16px 0; padding: 0 16px; display: flex; gap: 8px; overflow-x: auto; flex-shrink: 0; scrollbar-width: none; }
-.striscia li { flex-shrink: 0; }
-.striscia button { text-align: left; background: var(--carta); border: 1px solid var(--bordo); border-radius: 12px; padding: 8px 12px; max-width: 200px; }
-.striscia .s-nome { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
-.striscia .s-riga { font-size: 12px; color: var(--testo-2); white-space: nowrap; }
-.striscia .visto { border-color: var(--cuore); }
-.striscia:empty { display: none; }
+/* elenco dei posti sotto la mappa: si tocca e la mappa ci va */
+.lista-posti { list-style: none; margin: 10px 0 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.lista-posti button { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; background: var(--carta); border: 1px solid var(--bordo); border-radius: 12px; padding: 8px 12px; }
+.lista-posti .lp-segno { width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-size: 13px; background: var(--accento); color: var(--su-accento); }
+.lista-posti .visto .lp-segno { background: var(--cuore); color: var(--su-cuore); }
+.lista-posti .casa .lp-segno { background: #fff; font-size: 15px; }
+.lista-posti .lp-testo { flex: 1; min-width: 0; }
+.lista-posti .lp-nome { display: block; font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lista-posti .lp-riga { display: block; font-size: 12px; color: var(--testo-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lista-posti .scelto button { border-color: var(--testo); border-width: 2px; }
+.lista-posti .vuota { color: var(--testo-2); font-size: 14px; text-align: center; padding: 10px; }
+#fCaseChi { margin-bottom: 8px; }
+.casa-ora { margin: 0 0 10px !important; }
 
 /* ====== IN ARRIVO ====== */
 .arrivo { margin: auto; text-align: center; color: var(--testo-2); max-width: 280px; }

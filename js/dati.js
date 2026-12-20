@@ -33,7 +33,7 @@
   // ===================== MODO LOCALE (un telefono solo) =====================
   function locale() {
     const CHIAVE = "coppia.v1";
-    const vuoto = () => ({ nomi: { lui: "Lui", lei: "Lei" }, desideri: [], posti: [] });
+    const vuoto = () => ({ nomi: { lui: "Lui", lei: "Lei" }, case: { lui: null, lei: null }, desideri: [], posti: [] });
     let stato;
     try { stato = Object.assign(vuoto(), JSON.parse(localStorage.getItem(CHIAVE) || "{}")); } catch (e) { stato = vuoto(); }
     if (stato.stile && !localStorage.getItem(STILE)) localStorage.setItem(STILE, stato.stile);   // dalla prima versione
@@ -55,9 +55,12 @@
       desideri: lista("desideri"), posti: lista("posti"),
       nomi: () => Object.assign({}, stato.nomi),
       cambiaNomi(n) { stato.nomi = Object.assign(stato.nomi, n); salva("nomi"); },
+      // le due case: { lat, lng, indirizzo } oppure null
+      case: () => Object.assign({ lui: null, lei: null }, stato.case),
+      cambiaCasa(chi, casa) { stato.case = Object.assign({ lui: null, lei: null }, stato.case, { [chi]: casa }); salva("case"); },
       finti(soloSeVuoto) {
         if (soloSeVuoto && (stato.desideri.length || stato.posti.length)) return;
-        stato = Object.assign(vuoto(), datiFinti()); salva("tutto");
+        stato = Object.assign(vuoto(), datiFinti(), { case: { lui: { lat: 40.8455, lng: 14.2395, indirizzo: "Napoli (esempio)" }, lei: null } }); salva("tutto");
       },
     }, stileBase);
   }

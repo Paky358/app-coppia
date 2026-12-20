@@ -1,7 +1,7 @@
 // SERVICE WORKER — serve per mettere l'app come icona sul telefono e per aprirla subito anche con poca rete.
 // I file dell'app: prima la rete (così si vede sempre l'ultima versione), se manca la rete quelli salvati.
 // Firebase (dal sito di Google, versione fissa): salvato la prima volta e poi preso dal telefono, senza attese.
-const CASSETTO = "noi-due-v1";
+const CASSETTO = "noi-due-v2";
 const APP = ["./", "index.html", "css/app.css", "js/config.js", "js/nube.js", "js/dati.js", "js/mappa.js", "js/app.js",
   "js/desideri.js", "js/posti.js", "js/accesso.js", "manifest.webmanifest", "img/icona-192.png", "img/icona-512.png"];
 

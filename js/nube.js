@@ -5,7 +5,7 @@
 // Come stanno i dati (niente liste dentro le liste):
 //   utenti/{uid}               { coppia }                         solo il proprio
 //   inviti/{CODICE}            { coppia, da, per, creato }        si legge solo sapendo il codice (niente elenco)
-//   coppie/{id}                { membri:[uid], chi:{uid:"lui"|"lei"}, nomi:{lui,lei}, codice, creata }
+//   coppie/{id}                { membri:[uid], chi:{uid:"lui"|"lei"}, nomi:{lui,lei}, case:{lui:{lat,lng,indirizzo}|null, lei:…}, codice, creata }
 //   coppie/{id}/desideri/{id}  { di, nome, link, cuori, preso, foto, da, creato }
 //   coppie/{id}/posti/{id}     { nome, indirizzo, lat, lng, stato, votoLui, votoLei, nota, da, creato }
 // Le regole di sicurezza da incollare in Firebase sono in strumenti/regole-firestore.txt.
@@ -69,8 +69,8 @@ window.MotoreNube = function (config, emetti) {
     staccaCoppia.push(db.doc("coppie/" + id).onSnapshot(s => {
       if (!s.exists) return;
       const d = s.data();
-      const prima = JSON.stringify(nomi);
-      coppia = { id, membri: d.membri || [], chi: d.chi || {}, nomi: d.nomi || nomi, codice: d.codice || null };
+      const prima = JSON.stringify(nomi), primaCase = JSON.stringify(coppia && coppia.case || null);
+      coppia = { id, membri: d.membri || [], chi: d.chi || {}, nomi: d.nomi || nomi, codice: d.codice || null, case: Object.assign({ lui: null, lei: null }, d.case) };
       nomi = Object.assign({ lui: "Lui", lei: "Lei" }, coppia.nomi);
       // chi ha creato la coppia toglie l'invito quando entra l'altro (il codice non serve più)
       if (coppia.membri.length >= 2 && coppia.codice && coppia.chi[uid] && d.creatore === uid) {
@@ -79,6 +79,7 @@ window.MotoreNube = function (config, emetti) {
       }
       salvaCopia();
       if (JSON.stringify(nomi) !== prima) emetti("nomi");
+      if (JSON.stringify(coppia.case) !== primaCase) emetti("case");
       emetti("coppia");
       cambiaStato("pronto");
     }, e => { console.error(e); lascia(); cambiaStato("senza-coppia"); }));
@@ -135,6 +136,12 @@ window.MotoreNube = function (config, emetti) {
     cambiaNomi(n) {
       nomi = Object.assign({}, nomi, n); emetti("nomi");
       if (db && coppia) db.doc("coppie/" + coppia.id).update({ nomi }).catch(errore);
+    },
+    case: () => Object.assign({ lui: null, lei: null }, coppia && coppia.case),
+    cambiaCasa(chi, casa) {
+      if (!db || !coppia) return emetti("errore", "Un attimo: l'app si sta collegando");
+      coppia.case = Object.assign({ lui: null, lei: null }, coppia.case, { [chi]: casa }); emetti("case");   // si vede subito
+      db.doc("coppie/" + coppia.id).update({ ["case." + chi]: casa }).catch(errore);
     },
     // «Inizio io»: crea la coppia e il codice da mandare all'altro
     async creaCoppia(io, n) {
