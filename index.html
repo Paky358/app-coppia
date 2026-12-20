@@ -31,7 +31,7 @@
   <svg class="sc sc3"><use href="#i-scintilla"/></svg>
 </div>
 
-<div id="app">
+<div id="app" data-vista="oggi">
 
   <header class="testa">
     <h1 id="titolo">Oggi</h1>
@@ -39,15 +39,23 @@
   </header>
 
   <main>
-    <!-- OGGI: la prima schermata -->
+    <!-- OGGI: la prima schermata. In alto voi due; poi il buono che aspetta, il regalo da fare, le cose di recente -->
     <section class="vista attiva" id="v-oggi">
-      <div class="capito" data-capito="oggi"><p>Le novità tra voi due di oggi: quante volte vi siete visti, i buoni da usare e cosa ha aggiunto l'altro.</p><button type="button">Ho capito</button></div>
-      <div class="google-avviso" id="oggiGoogle" hidden><p><b>Collega il tuo account Google</b> e ritrovi la coppia anche se cambi telefono.</p><span class="due-tasti"><button type="button" id="oggiGoogleSi">Collega</button><button type="button" class="piano" id="oggiGoogleDopo">Più tardi</button></span></div>
-      <button type="button" class="oggi-conto" id="oggiConto"><b id="oggiNumero">0</b><span><span id="oggiTesto"></span><small>Il vostro calendario ›</small></span></button>
-      <button type="button" class="oggi-scheda" id="oggiMissione"></button>
-      <div class="oggi-scheda in-arrivo">💬 <span><b>Domanda del giorno</b><small>In arrivo: una domanda a testa, le risposte si scoprono insieme</small></span></div>
-      <h3 class="sotto-titolo">Novità</h3>
-      <ul class="novita" id="listaNovita"></ul>
+      <div class="oggi-corpo">
+        <button type="button" class="oggi-testa" id="oggiTesta" aria-label="Noi: nomi, colori e schede"><span class="facce" id="oggiFacce"></span><span><b class="oggi-nomi"><span class="nLui">Lui</span> e <span class="nLei">Lei</span></b><small id="oggiInsieme"></small></span></button>
+        <h2 class="oggi-ciao" id="oggiCiao"></h2>
+        <p class="oggi-sotto" id="oggiSotto"></p>
+        <div class="oggi-biglietto" id="oggiBiglietto" hidden><div id="oggiCarta"></div><div class="oggi-big-tasti" id="oggiBigTasti"></div></div>
+        <div class="capito" data-capito="oggi"><p>Le novità tra voi due: il buono che aspetta, quante volte vi siete visti e cosa ha aggiunto l'altro.</p><button type="button">Ho capito</button></div>
+        <div class="google-avviso" id="oggiGoogle" hidden><p><b>Collega il tuo account Google</b> e ritrovi la coppia anche se cambi telefono.</p><span class="due-tasti"><button type="button" id="oggiGoogleSi">Collega</button><button type="button" class="piano" id="oggiGoogleDopo">Più tardi</button></span></div>
+        <button type="button" class="oggi-riga" id="oggiProfilo" hidden><span>🙂</span><b>Ora tu: la tua foto e le tue misure</b><i>›</i></button>
+        <button type="button" class="oggi-riga regala" id="oggiRegala"><span>🎁</span><b>Fai un regalo a <span id="oggiRegalaNome"></span></b><i>›</i></button>
+        <button type="button" class="oggi-scheda" id="oggiMissione"></button>
+        <button type="button" class="oggi-conto" id="oggiConto"><b id="oggiNumero">0</b><span><span id="oggiTesto"></span><small>Il vostro calendario ›</small></span></button>
+        <div class="oggi-scheda in-arrivo">💬 <span><b>Domanda del giorno</b><small>In arrivo: una domanda a testa, le risposte si scoprono insieme</small></span></div>
+        <h3 class="sotto-titolo">Tra voi, di recente</h3>
+        <ul class="novita" id="listaNovita"></ul>
+      </div>
       <button class="principale" type="button" id="oggiVisti">❤ Oggi ci siamo visti</button>
     </section>
 
@@ -296,8 +304,9 @@
     <button type="button" class="scheda-tasto" data-scheda="lui"><b>La scheda di <span class="nLui">Lui</span></b><small></small></button>
     <button type="button" class="scheda-tasto" data-scheda="lei"><b>La scheda di <span class="nLei">Lei</span></b><small></small></button>
   </div>
-  <label class="campo"><span class="etichetta">Il nome di lui</span><input type="text" id="iLui" maxlength="16"></label>
-  <label class="campo"><span class="etichetta">Il nome di lei</span><input type="text" id="iLei" maxlength="16"></label>
+  <label class="campo"><span class="etichetta" id="iLuiEt">Il primo nome</span><input type="text" id="iLui" maxlength="16"></label>
+  <label class="campo"><span class="etichetta" id="iLeiEt">Il secondo nome</span><input type="text" id="iLei" maxlength="16"></label>
+  <label class="campo"><span class="etichetta">Insieme dal</span><input type="date" id="iDal"></label>
   <div class="campo collega" id="iCollega" hidden></div>
   <div class="campo">
     <span class="etichetta">Il colore di <span class="nLui">Lui</span> <small>(la luce in alto a destra)</small></span>
@@ -356,7 +365,8 @@
 
 <div class="avviso" id="avviso" role="status"></div>
 
-<!-- BENVENUTO: collegare i due telefoni (solo quando l'app è collegata a Firebase) -->
+<!-- BENVENUTO (solo con Firebase). Chi apre la prima volta: il nome della sua metà, il primo buono, mandarglielo, il suo profilo.
+     Chi arriva dal link mandato su WhatsApp entra subito e trova il biglietto che lo aspetta. -->
 <div class="benvenuto" id="benvenuto" hidden>
   <div class="bv-scatola">
     <div class="bv-cuore">💞</div>
@@ -366,45 +376,100 @@
       <button class="principale" type="button" id="bvRiprova" hidden>Riprova</button>
     </section>
     <section id="bvGoogle" hidden>
-      <h1>Noi due</h1>
-      <p>Entra con il tuo account Google: la coppia resta legata a te, anche se cambi telefono.</p>
+      <h1 id="bvGoogleTitolo">Noi due</h1>
+      <p id="bvGoogleTesto">Entra con il tuo account Google: la coppia resta legata a te, anche se cambi telefono.</p>
       <button class="principale" type="button" id="bvGoogleTasto">Entra con Google</button>
       <p class="bv-errore" id="bvGoogleErrore" hidden></p>
       <p class="bv-nota">Se la finestra di Google non si apre, apri l'app da Chrome invece che dall'icona e riprova.</p>
+      <button class="indietro" type="button" id="bvGoogleIndietro">← Indietro</button>
     </section>
-    <section id="bvScelta" hidden>
-      <h1>Noi due</h1>
-      <p>Colleghiamo i vostri due telefoni: uno di voi crea la coppia e manda il codice all'altro.</p>
-      <button class="principale" type="button" id="bvInizio">Inizio io</button>
-      <button class="secondario" type="button" id="bvHoCodice">Ho già un codice</button>
-      <p class="bv-nota">Eravate già collegati e l'app non ti riconosce più? Non creare una coppia nuova: chiedi all'altro il «codice per rientrare» (in «Noi», Opzioni della coppia) e tocca «Ho già un codice».</p>
-    </section>
-    <form id="bvCrea" hidden autocomplete="off">
-      <h1>La vostra coppia</h1>
-      <div class="campo"><span class="etichetta">Io sono</span>
-        <div class="scelta piccola" id="bvIo"><button type="button" data-io="lui" class="si">Lui</button><button type="button" data-io="lei">Lei</button></div>
-      </div>
-      <label class="campo"><span class="etichetta">Il mio nome</span><input type="text" id="bvMio" maxlength="16" placeholder="Es. Joe"></label>
-      <label class="campo"><span class="etichetta">Il nome dell'altro</span><input type="text" id="bvAltro" maxlength="16" placeholder="Es. Giulia"></label>
-      <p class="bv-errore" id="bvCreaErrore" hidden></p>
-      <button class="principale" type="submit" id="bvCreaTasto">Crea la coppia</button>
-      <button class="indietro" type="button">← Indietro</button>
-    </form>
-    <section id="bvCodice" hidden>
-      <h1>Il vostro codice</h1>
-      <p class="bv-codice" id="bvCodiceTesto"></p>
-      <p>Mandalo all'altro telefono: apre il link e tocca «Entra». Il codice serve una volta sola.</p>
-      <button class="principale" type="button" id="bvManda">Manda il codice</button>
-      <button class="secondario" type="button" id="bvVaiApp">Vai all'app</button>
+    <section id="bvInvito" hidden>
+      <h1>Ti stanno aspettando.</h1>
+      <p>Il codice è già scritto: tocca «Entra».</p>
+      <p class="bv-codice" id="bvInvitoCodice"></p>
+      <button class="principale" type="button" id="bvInvitoTasto">Entra</button>
+      <p class="bv-errore" id="bvInvitoErrore" hidden></p>
+      <button class="indietro" type="button" id="bvInvitoNo">Non è per me</button>
     </section>
     <form id="bvEntra" hidden autocomplete="off">
       <h1>Entra nella coppia</h1>
       <label class="campo"><span class="etichetta">Il codice che ti hanno mandato</span><input type="text" id="bvCodiceScritto" maxlength="9" placeholder="ES. K7P2QM" autocapitalize="characters" spellcheck="false"></label>
       <p class="bv-errore" id="bvEntraErrore" hidden></p>
       <button class="principale" type="submit" id="bvEntraTasto">Entra</button>
-      <button class="indietro" type="button">← Indietro</button>
+      <p class="bv-nota">Eravate già collegati e l'app non ti riconosce più? Chiedi all'altro il «codice per rientrare» (in «Noi», Opzioni della coppia) e scrivilo qui.</p>
+      <button class="indietro" type="button" id="bvEntraIndietro">← Indietro</button>
     </form>
   </div>
+
+  <!-- 0. la prima domanda, uguale per tutti -->
+  <form class="bv-passo" id="bvNome" hidden autocomplete="off">
+    <div class="passi"><i class="on"></i><i></i><i></i><i></i></div>
+    <h1 class="grande">Come si chiama la tua <em>metà</em>?</h1>
+    <p class="sotto">Da qui in poi è tutto per voi due.</p>
+    <label class="nome-grande"><small>Il suo nome</small><input type="text" id="bvAltroNome" maxlength="16" enterkeyhint="next" autocapitalize="words"></label>
+    <p class="nota">Niente moduli: solo il suo nome. Il resto dopo, quando vuoi.</p>
+    <div class="spinta"></div>
+    <div class="bv-fondo">
+      <button class="principale" type="submit" id="bvAvanti">Avanti</button>
+      <p class="bv-link">Ti hanno mandato un invito? <button type="button" id="bvHoInvito">Tocca qui</button></p>
+      <p class="bv-link" id="bvGiaAccount" hidden>Hai già un account? <button type="button" id="bvEntraAccount">Entra con Google</button></p>
+    </div>
+  </form>
+
+  <!-- 1. il primo buono -->
+  <section class="bv-passo" id="bvBuono" hidden>
+    <div class="passi-riga"><button type="button" class="bv-indietro" data-torna="0" aria-label="Indietro">‹</button><div class="passi"><i class="on"></i><i class="on"></i><i></i><i></i></div></div>
+    <div class="scelta" id="bvVerso"><button type="button" data-verso="deve" class="si">Me lo deve</button><button type="button" data-verso="regalo">Glielo regalo</button></div>
+    <h1 class="grande" id="bvBuonoTitolo"></h1>
+    <p class="sotto" id="bvBuonoSotto"></p>
+    <div class="idee" id="bvIdee" role="radiogroup"></div>
+    <input type="text" class="bv-scrivo" id="bvScrivo" maxlength="50" placeholder="Es. una passeggiata al mare" hidden>
+    <button type="button" class="bv-altre" id="bvAltre">Altre idee</button>
+    <div class="spinta"></div>
+    <div class="bv-fondo">
+      <p class="bv-errore" id="bvBuonoErrore" hidden></p>
+      <button class="principale" type="button" id="bvQuesto">Questo è mio</button>
+    </div>
+  </section>
+
+  <!-- 2. mandarglielo -->
+  <section class="bv-passo" id="bvDiglielo" hidden>
+    <div class="passi"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+    <h1 class="grande">Fatto. Ora <em>diglielo</em>.</h1>
+    <p class="sotto" id="bvDigSotto"></p>
+    <div class="bv-biglietto" id="bvBiglietto"></div>
+    <div class="fumetto" id="bvFumetto"><span></span><small>il link dell'app</small></div>
+    <div class="spinta"></div>
+    <div class="bv-fondo">
+      <button class="principale" type="button" id="bvWhatsApp">Mandaglielo su WhatsApp</button>
+      <button class="tasto-bianco" type="button" id="bvCopia">Copia il link</button>
+      <p class="bv-link" id="bvDopoRiga"><button type="button" id="bvDopoManda">Lo mando dopo</button></p>
+    </div>
+  </section>
+
+  <!-- 3. il profilo (anche dopo, da «Oggi») -->
+  <section class="bv-passo" id="bvProfilo" hidden>
+    <div id="bvProPassi"><div class="passi"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div>
+    <h1 class="grande" id="bvProTitolo">Ora <em>tu</em>.</h1>
+    <p class="sotto" id="bvProSotto"></p>
+    <div class="pro-riga">
+      <label class="pro-foto" aria-label="Scegli la tua foto"><input type="file" accept="image/*" id="bvFoto" hidden><span class="faccia" id="bvFaccia"></span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></i></label>
+      <label class="pro-nome"><small>Come ti chiami</small><input type="text" id="bvMioNome" maxlength="16" autocapitalize="words"></label>
+    </div>
+    <h3 class="tit2">Il tuo colore</h3>
+    <div class="colori" id="bvColori"></div>
+    <h3 class="tit2">Le cose da sapere di te <small id="bvQuante"></small></h3>
+    <div class="voci" id="bvVoci"></div>
+    <form class="voce-scrivi" id="bvVoceScrivi" hidden autocomplete="off">
+      <span class="etichetta" id="bvVoceEt"></span>
+      <div class="riga-link"><input type="text" id="bvVoceNome" maxlength="30" placeholder="Cosa (es. gusto di gelato)" hidden><input type="text" id="bvVoce" maxlength="60" enterkeyhint="done"><button type="submit">Fatto</button></div>
+    </form>
+    <div class="spinta"></div>
+    <div class="bv-fondo">
+      <button class="principale" type="button" id="bvEntraApp">Entra nell'app</button>
+      <p class="bv-link"><button type="button" id="bvDopo">Inserisci dopo</button></p>
+    </div>
+  </section>
 </div>
 
 <script src="js/config.js"></script>
@@ -423,6 +488,7 @@
 <script src="js/gioco.js"></script>
 <script src="js/scheda.js"></script>
 <script src="js/oggi.js"></script>
+<script src="js/benvenuto.js"></script>
 <script src="js/accesso.js"></script>
 <script src="js/condividi.js"></script>
 </body>

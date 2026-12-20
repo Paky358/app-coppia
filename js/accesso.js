@@ -1,10 +1,8 @@
-// ACCESSO — collegare i due telefoni col codice d'invito (solo quando l'app è collegata a Firebase).
-// Uno tocca «Inizio io», sceglie chi è e manda il codice; l'altro apre il link (#invito=CODICE) e tocca «Entra».
+// ACCESSO — cosa si vede all'apertura (solo quando l'app è collegata a Firebase) e le «Opzioni della coppia».
+// Senza coppia parte il benvenuto (js/benvenuto.js); il link #invito=CODICE fa entrare nella coppia di chi l'ha mandato.
 (function () {
   if (!Dati.nube) return;
-  const $ = App.$, box = $("#benvenuto");
-  const pannelli = ["bvAttesa", "bvGoogle", "bvScelta", "bvCrea", "bvCodice", "bvEntra"];
-  let codiceMostrato = null;   // dopo «Crea la coppia» il codice resta a schermo finché non si tocca «Vai all'app»
+  const $ = App.$, box = $("#benvenuto"), W = App.benvenuto;
   let invito = null;
   function leggiInvito() {
     const m = location.hash.match(/invito=([A-Za-z0-9]{6})/);
@@ -14,35 +12,24 @@
   leggiInvito();
   window.addEventListener("hashchange", () => { if (leggiInvito()) aggiorna(); });   // link aperto con l'app già aperta
 
-  function mostra(id) {
-    box.hidden = false;
-    pannelli.forEach(p => { $("#" + p).hidden = p !== id; });
-  }
   function aggiorna() {
     const s = Dati.stato();
-    if (codiceMostrato) return mostra("bvCodice");
+    if (invito && (s === "senza-coppia" || s === "da-entrare")) { W.invito(invito); invito = null; }
+    if (W.inCorso()) return W.mostraPasso();
     if (s === "pronto") {
       box.hidden = true;
       // già in una coppia e arriva un link con un codice (per esempio per rientrare): si apre «Opzioni della coppia» col codice già scritto
-      if (invito) { const c = invito; invito = null; setTimeout(() => { $("#apriOpzioni").click(); $("#oCodice").value = c; App.avviso("Per entrare con questo codice tocca «Entra»"); }, 300); }
+      const c = invito || W.pronto(); invito = null;
+      if (c) setTimeout(() => { $("#apriOpzioni").click(); $("#oCodice").value = c; App.avviso("Per entrare con questo codice tocca «Entra»"); }, 300);
       return;
     }
-    if (s === "da-entrare") return mostra("bvGoogle");   // con Google: prima si entra, poi coppia o codice
-    if (s === "senza-coppia") {
-      if (invito) { $("#bvCodiceScritto").value = invito; invito = null; return mostra("bvEntra"); }
-      if (box.hidden || !$("#bvAttesa").hidden || !$("#bvGoogle").hidden) mostra("bvScelta");
-      return;
-    }
-    mostra("bvAttesa");
+    if (s === "senza-coppia" || s === "da-entrare") return W.apri(s);
+    W.mostra("bvAttesa");
     const testi = { "accesso": "Un attimo, preparo l'app…", "senza-rete": "Per la prima apertura serve internet: collegati e riprova.", "errore-accesso": "Non riesco a entrare adesso: riprova tra poco." };
     $("#bvAttesaTesto").textContent = testi[s] || testi.accesso;
     $("#bvRiprova").hidden = s === "accesso";
   }
   $("#bvRiprova").addEventListener("click", () => location.reload());
-  $("#bvInizio").addEventListener("click", () => { mostra("bvCrea"); setTimeout(() => $("#bvMio").focus(), 50); });
-  $("#bvHoCodice").addEventListener("click", () => { mostra("bvEntra"); setTimeout(() => $("#bvCodiceScritto").focus(), 50); });
-  box.querySelectorAll(".indietro").forEach(b => b.addEventListener("click", () => mostra("bvScelta")));
-  App.pillole($("#bvIo"), () => App.vibra());
 
   function testoErrore(err) {
     const t = { "codice-corto": "Il codice ha 6 caratteri.", "codice-sbagliato": "Codice non trovato: controlla le lettere.",
@@ -57,19 +44,6 @@
     try { await f(); } finally { tasto.disabled = false; tasto.textContent = prima; }
   }
 
-  $("#bvCrea").addEventListener("submit", e => {
-    e.preventDefault();
-    const io = App.pillolaScelta($("#bvIo"), "io"), altro = io === "lui" ? "lei" : "lui";
-    const nomi = { [io]: $("#bvMio").value.trim() || (io === "lui" ? "Lui" : "Lei"), [altro]: $("#bvAltro").value.trim() || (altro === "lui" ? "Lui" : "Lei") };
-    errore("#bvCreaErrore", "");
-    occupato($("#bvCreaTasto"), "Creo…", async () => {
-      try {
-        codiceMostrato = await Dati.creaCoppia(io, nomi);
-        $("#bvCodiceTesto").textContent = codiceMostrato; App.vibra(25); mostra("bvCodice");
-      } catch (err) { console.error(err); errore("#bvCreaErrore", "Non ci sono riuscito: controlla la connessione e riprova."); }
-    });
-  });
-
   const linkInvito = c => location.origin + location.pathname + "#invito=" + c;
   async function manda(c, prima) {
     const url = linkInvito(c), testo = (prima || "Entra nella nostra app di coppia, codice ") + c + ": ";
@@ -77,19 +51,6 @@
     try { await navigator.clipboard.writeText(testo + url); App.avviso("Link copiato: incollalo in un messaggio"); }
     catch (e) { App.avviso("Scrivi all'altro il codice " + c); }
   }
-  $("#bvManda").addEventListener("click", () => manda(codiceMostrato));
-  $("#bvVaiApp").addEventListener("click", () => { codiceMostrato = null; aggiorna(); });
-
-  $("#bvEntra").addEventListener("submit", e => {
-    e.preventDefault();
-    errore("#bvEntraErrore", "");
-    occupato($("#bvEntraTasto"), "Entro…", async () => {
-      try {
-        await Dati.entra($("#bvCodiceScritto").value);
-        App.vibra(30); App.avviso("Collegati! 💞");
-      } catch (err) { errore("#bvEntraErrore", testoErrore(err)); }
-    });
-  });
 
   // ---- Google: entrare, collegare l'account (chi era già dentro non perde niente), uscire dall'account ----
   $("#bvGoogleTasto").addEventListener("click", () => {
@@ -191,5 +152,6 @@
     if (cosa === "coppia" || cosa === "nomi") { aggiorna(); riga(); opzioni(); mostraAccount(); }
     else if (cosa === "account") mostraAccount();
   });
+  App.accesso = { aggiorna, testoErrore };
   aggiorna(); riga(); opzioni(); mostraAccount();
 })();

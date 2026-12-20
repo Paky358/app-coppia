@@ -39,7 +39,7 @@
   // ===================== MODO LOCALE (un telefono solo) =====================
   function locale() {
     const CHIAVE = "coppia.v1";
-    const vuoto = () => ({ nomi: { lui: "Lui", lei: "Lei" }, colori: { lui: "blu", lei: "giallo" }, case: { lui: null, lei: null }, giorni: {}, fatte: {}, buoni: {}, schede: {}, desideri: [], posti: [] });
+    const vuoto = () => ({ nomi: { lui: "Lui", lei: "Lei" }, colori: { lui: "blu", lei: "giallo" }, case: { lui: null, lei: null }, giorni: {}, fatte: {}, buoni: {}, schede: {}, foto: {}, noi: {}, desideri: [], posti: [] });
     let stato;
     try { stato = Object.assign(vuoto(), JSON.parse(localStorage.getItem(CHIAVE) || "{}")); } catch (e) { stato = vuoto(); }
     function salva(cosa, id) {
@@ -82,7 +82,7 @@
         stato = Object.assign(vuoto(), datiFinti(), { colori: stato.colori || vuoto().colori, case: { lui: { lat: 40.8455, lng: 14.2395, indirizzo: "Napoli (esempio)" }, lei: null }, giorni: giorniFinti(), fatte: {
           "prova-W1:m03": { chi: "lui", quando: Date.now() - 3 * 864e5 }, "prova-W1:m09": { chi: "lei", quando: Date.now() - 5 * 864e5 } }, buoni: {
           b1: { tipo: "regalo", titolo: "Un massaggio", emoji: "💆", di: "lei", da: "lui", usato: false, quando: Date.now() - 2 * 864e5 },
-          b2: { tipo: "patto", chi1: "lui", titolo1: "Scelgo io il film", emoji1: "🎬", usato1: Date.now() - 864e5, chi2: "lei", titolo2: "Colazione a letto", emoji2: "🍳", usato2: false, stato: "si", risposta: Date.now() - 3 * 864e5, quando: Date.now() - 4 * 864e5 } },
+          b2: { tipo: "patto", chi1: "lui", titolo1: "Il film lo scelgo io", emoji1: "🎬", usato1: Date.now() - 864e5, chi2: "lei", titolo2: "Colazione a letto", emoji2: "🍳", usato2: false, stato: "si", risposta: Date.now() - 3 * 864e5, quando: Date.now() - 4 * 864e5 } },
           schede: { lei: { colore: "Verde salvia", pizza: "Bufala e basilico", scarpe: "38", anello: "12", fiore: "Peonie", allergie: "Kiwi", quando: Date.now() - 6 * 864e5 } } }); salva("tutto");
       },
     });

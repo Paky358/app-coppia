@@ -12,9 +12,11 @@
 //   coppie/{id}                { membri:[uid], chi:{uid:"lui"|"lei"}, nomi:{lui,lei}, case:{lui:{lat,lng,indirizzo}|null, lei:…},
 //                              giorni:{"2026-12-20":true, …} (i giorni in cui vi siete visti; false = tolto),
 //                              fatte:{"2026-W51:m07":{chi,quando}} (missioni fatte, per ora spente),
-//                              buoni:{id: regalo {tipo:"regalo",titolo,emoji,di,da,usato,quando}
+//                              buoni:{id: regalo {tipo:"regalo",titolo,emoji,di,da,usato,quando, stato:"chiesto"|"si" (solo «me lo deve»), risposta}
 //                                       | patto {tipo:"patto",chi1,titolo1,emoji1,usato1,chi2,titolo2,emoji2,usato2,stato:"proposto"|"si"|"no",risposta,quando}},
 //                              schede:{lui:{colore,pizza,scarpe,…, x<id>:{n,v} (voci aggiunte), quando}, lei:{…}} (la scheda di ognuno),
+//                              foto:{lui:{src (foto piccola, 192 px), quando}, lei:…} (la foto del profilo),
+//                              noi:{dal:{giorno:"2025-11-03"}} (da quando state insieme),
 //                              colori:{lui:"blu",lei:"giallo"} (i due colori scelti in «Noi»), codice, creata,
 //                              rientro, rientroDa (il codice per rientrare in attesa e chi l'ha fatto), invito (l'ultimo codice usato) }
 //   (giorni, missioni e buoni stanno nel foglio della coppia: così non servono regole nuove)
@@ -77,7 +79,7 @@ window.MotoreNube = function (config, emetti) {
   const ts = () => firebase.firestore.FieldValue.serverTimestamp();
   const millis = t => (t && t.toMillis) ? t.toMillis() : (typeof t === "number" ? t : Date.now());
   // missioni fatte e buoni: mappe nel foglio della coppia; le ore del server diventano numeri
-  const MAPPE = ["fatte", "buoni", "schede"];
+  const MAPPE = ["fatte", "buoni", "schede", "foto", "noi"];
   const ORE = ["quando", "usato", "usato1", "usato2", "risposta"];
   function normaMappa(m) {
     const o = {};
@@ -198,7 +200,7 @@ window.MotoreNube = function (config, emetti) {
     account() {
       const u = auth && auth.currentUser; if (!u) return null;
       const g = (u.providerData || []).find(p => p && p.providerId === "google.com");
-      return { anonimo: !g, email: g ? g.email : null };
+      return { anonimo: !g, email: g ? g.email : null, nome: g && g.displayName ? String(g.displayName).split(" ")[0] : "" };
     },
     async entraConGoogle() {
       try { await auth.signInWithPopup(fornitore()); }
@@ -269,10 +271,18 @@ window.MotoreNube = function (config, emetti) {
       coppia.case = Object.assign({ lui: null, lei: null }, coppia.case, { [chi]: casa }); emetti("case");   // si vede subito
       db.doc("coppie/" + coppia.id).update({ ["case." + chi]: casa }).catch(errore);
     },
-    // «Inizio io»: crea la coppia e il codice da mandare all'altro
-    async creaCoppia(io, n) {
+    // «Inizio io»: crea la coppia e il codice da mandare all'altro. iniziali: altre mappe già pronte (per esempio il primo buono)
+    async creaCoppia(io, n, iniziali) {
       const ref = db.collection("coppie").doc();
-      await ref.set({ membri: [uid], chi: { [uid]: io }, nomi: n, creatore: uid, codice: null, creata: ts() });
+      const extra = {};
+      for (const [m, voci] of Object.entries(iniziali || {})) {
+        extra[m] = {};
+        for (const [k, v] of Object.entries(voci)) {
+          if (!v || typeof v !== "object") { extra[m][k] = v; continue; }
+          const x = Object.assign({}, v); for (const c of ORE) if (x[c] === true) x[c] = ts(); extra[m][k] = x;
+        }
+      }
+      await ref.set(Object.assign(extra, { membri: [uid], chi: { [uid]: io }, nomi: n, creatore: uid, codice: null, creata: ts() }));
       let codice;
       for (let i = 0; i < 5; i++) {
         codice = nuovoCodice();

@@ -34,7 +34,7 @@
   const TITOLI = { oggi: "Oggi", desideri: "Desideri", posti: "Posti", insieme: "Insieme", buoni: "Buoni" };
   $("#menu").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b || b.dataset.vista === App.vista) return;
-    App.vista = b.dataset.vista;
+    App.vista = b.dataset.vista; $("#app").dataset.vista = App.vista;
     document.querySelectorAll("#menu button").forEach(x => x.classList.toggle("qui", x === b));
     document.querySelectorAll(".vista").forEach(v => v.classList.toggle("attiva", v.id === "v-" + App.vista));
     $("#titolo").textContent = TITOLI[App.vista];
@@ -75,7 +75,7 @@
 
   // ---- nomi e stile ----
   function mostraNomi() {
-    const n = Dati.nomi();
+    const n = { lui: App.nome("lui"), lei: App.nome("lei") };
     $("#nomeLui").textContent = n.lui; $("#nomeLei").textContent = n.lei;
     document.querySelectorAll('[data-chi="lui"]').forEach(b => { if (b.tagName === "BUTTON") b.textContent = n.lui; });
     document.querySelectorAll('[data-chi="lei"]').forEach(b => { if (b.tagName === "BUTTON") b.textContent = n.lei; });
@@ -105,16 +105,51 @@
       Dati.cambiaColore(chi, b.dataset.colore); mostraColori(); App.vibra();
     });
   });
-  App.nome = chi => Dati.nomi()[chi];
+  // il nome; se non è ancora scritto (chi ha creato la coppia può farlo dopo): «Tu» per sé, «La tua metà» per l'altro
+  App.nome = chi => (Dati.nomi()[chi] || "").trim() || (Dati.io() ? (Dati.io() === chi ? "Tu" : "La tua metà") : chi === "lui" ? "Lui" : "Lei");
   mostraNomi(); mostraColori();
 
+  // ---- la faccia di ognuno: la foto del profilo, o l'iniziale nel suo colore ----
+  App.riempiFaccia = (f, chi) => {
+    const src = (Dati.mappa("foto")[chi] || {}).src, prima = f.dataset.src || "";
+    if (src && src === prima && f.firstChild && f.firstChild.tagName === "IMG") return;   // niente lampeggio
+    f.dataset.src = src || ""; f.textContent = "";
+    if (src) { const i = new Image(); i.alt = ""; i.src = src; f.appendChild(i); }
+    else f.textContent = ((Dati.nomi()[chi] || "").trim()[0] || "♥").toUpperCase();
+  };
+  App.faccia = chi => { const f = document.createElement("span"); f.className = "faccia " + chi; App.riempiFaccia(f, chi); return f; };
+
+  // ---- il biglietto di un buono, col suo strappo: o = { chi (chi lo usa), etichetta, titolo, emoji, righe, timbro }
+  App.biglietto = function (o) {
+    const w = document.createElement("div"); w.className = "biglietto " + (o.chi || "");
+    w.innerHTML = '<div class="bg-carta"><div class="bg-sx"><div class="bg-k"></div><div class="bg-t"></div><div class="bg-r"></div></div><div class="bg-dx"><span class="bg-e"></span><b>Vale 1</b></div></div>';
+    w.querySelector(".bg-k").textContent = o.etichetta || "Buono";
+    w.querySelector(".bg-t").textContent = o.titolo || "";
+    w.querySelector(".bg-e").textContent = o.emoji || "🎟️";
+    const r = w.querySelector(".bg-r");
+    // ogni riga: [testo, grassetto, testo, grassetto…]
+    (o.righe || []).forEach((parti, i) => {
+      if (i) r.appendChild(document.createElement("br"));
+      parti.forEach((p, j) => { if (!(j % 2)) return r.appendChild(document.createTextNode(p)); const b = document.createElement("b"); b.textContent = p; r.appendChild(b); });
+    });
+    if (o.timbro) { const t = document.createElement("div"); t.className = "timbro"; t.textContent = o.timbro; w.querySelector(".bg-sx").appendChild(t); }
+    return w;
+  };
+
   $("#apriImpostazioni").addEventListener("click", () => {
-    const n = Dati.nomi(); $("#iLui").value = n.lui; $("#iLei").value = n.lei;
+    const n = Dati.nomi(), io = Dati.io(); $("#iLui").value = n.lui || ""; $("#iLei").value = n.lei || "";
+    // le etichette non danno per scontato chi è lui e chi è lei: «il tuo nome» e «il nome della tua metà»
+    $("#iLuiEt").textContent = io ? (io === "lui" ? "Il tuo nome" : "Il nome della tua metà") : "Il primo nome";
+    $("#iLeiEt").textContent = io ? (io === "lei" ? "Il tuo nome" : "Il nome della tua metà") : "Il secondo nome";
+    $("#iDal").value = ((Dati.mappa("noi").dal || {}).giorno) || "";
     App.apri("#fImpostazioni");
   });
   $("#fImpostazioni").addEventListener("submit", e => {
     e.preventDefault();
-    Dati.cambiaNomi({ lui: $("#iLui").value.trim() || "Lui", lei: $("#iLei").value.trim() || "Lei" });
+    const n = Dati.nomi(), nuovi = { lui: $("#iLui").value.trim() || n.lui || "", lei: $("#iLei").value.trim() || n.lei || "" };
+    if (nuovi.lui !== n.lui || nuovi.lei !== n.lei) Dati.cambiaNomi(nuovi);
+    const dal = $("#iDal").value, prima = (Dati.mappa("noi").dal || {}).giorno || "";
+    if (dal !== prima) Dati.cambiaMappa("noi", "dal", dal ? { giorno: dal, quando: true } : null);
     mostraNomi(); App.chiudi();
   });
   Dati.ascolta(cosa => {

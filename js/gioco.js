@@ -1,17 +1,36 @@
 // BUONI — le promesse tra voi due: regali («vale un massaggio») e patti («io scelgo il film ↔ tu ricevi un massaggio»).
 // Un patto vale quando l'altro dice sì; poi ognuno ha la sua metà da usare.
+// Un buono «chiesto» (me lo deve: stato "chiesto") vale quando chi deve mantenerlo dice sì; con «In cambio…» diventa un patto.
 // Sotto ci sono ancora le missioni coi cuori, SPENTE (decisione del 20 dicembre): per riaccenderle basta mettere true qui.
 (function () {
   const MISSIONI_ACCESE = false;
   const $ = App.$;
 
-  // ---- le idee pronte: dette da chi ha il buono ----
+  // ---- le idee pronte: dette da chi ha il buono. Regola: un buono è una cosa che l'altro FA per te o con te, mai un permesso.
+  // per: "lei" = più da ragazze, "lui" = più da ragazzi, "tutti"; "" = solo nel foglio «Nuovo buono» (non nel benvenuto).
+  // frase: come si dice nel messaggio «Guarda che mi devi già …»
   const IDEE = [
-    ["💆", "Un massaggio", 30], ["🎬", "Scelgo io il film", 10], ["🍳", "Colazione a letto", 40],
-    ["🍽️", "I piatti li lavi tu", 20], ["🍕", "Scelgo io dove si mangia", 25], ["🍝", "Mi cucini la cena", 50],
-    ["🎵", "Scelgo io la musica in macchina", 10], ["🤗", "Coccole senza limiti", 15], ["🚗", "Mi accompagni dove voglio", 30],
-    ["📵", "Serata senza telefoni", 20], ["🎟️", "Un'uscita a sorpresa", 60], ["🏆", "Vinco io la discussione", 25],
-  ].map(([emoji, titolo, costo]) => ({ emoji, titolo, costo }));
+    ["💆", "Un massaggio", "Senza guardare l'orologio", "un massaggio", "lei", 30],
+    ["🍝", "Una cena fuori", "Il posto lo scelgo io", "una cena fuori, e il posto lo scelgo io", "lei", 50],
+    ["🎬", "Il film lo scelgo io", "E non si discute", "un film scelto da me", "tutti", 10],
+    ["🥐", "Colazione a letto", "Con tutto quello che mi piace", "una colazione a letto", "lei", 40],
+    ["⚽", "La partita la guardi con me", "Dal fischio d'inizio alla fine", "una partita guardata insieme", "lui", 20],
+    ["🗺️", "Il weekend lo decido io", "Dove e cosa, scelgo io", "un weekend deciso da me", "lui", 60],
+    ["🍳", "Mi cucini il mio piatto preferito", "Con le tue mani", "il mio piatto preferito, cucinato da te", "lui", 50],
+    ["🎮", "Una serata alla Play insieme", "Senza sbuffare", "una serata alla Play insieme", "lui", 20],
+    ["🥰", "I grattini", "Finché non dico basta", "i grattini", "lui", 15],
+    ["🍽️", "I piatti li lavi tu", "", "", "", 20], ["🎵", "La musica in macchina la scelgo io", "", "", "", 10],
+    ["🤗", "Coccole senza limiti", "", "", "", 15], ["🚗", "Mi accompagni dove voglio", "", "", "", 30],
+    ["📵", "Serata senza telefoni", "", "", "", 20], ["🎟️", "Un'uscita a sorpresa", "", "", "", 60],
+  ].map(([emoji, titolo, sotto, frase, per, costo]) => ({ emoji, titolo, sotto, frase, per, costo }));
+  // le idee del benvenuto: «lei» = per chi arriva dalla pubblicità alle ragazze (?per=lei), «lui» per i ragazzi, se no mischiate
+  function ideeBenvenuto(lista) {
+    const di = p => IDEE.filter(x => x.per === p || x.per === "tutti");
+    if (lista === "lei" || lista === "lui") { const l = di(lista); if (l[0].per === "tutti") l.splice(1, 0, l.shift()); return l; }   // in cima sempre un'idea «sua»
+    const a = di("lei"), b = di("lui").filter(x => x.per !== "tutti"), o = [];
+    for (let i = 0; i < Math.max(a.length, b.length); i++) { if (a[i]) o.push(a[i]); if (b[i]) o.push(b[i]); }
+    return o;
+  }
 
   // ---- le missioni (spente): ogni settimana tre, uguali sui due telefoni ----
   const MISSIONI = [
@@ -81,8 +100,9 @@
       { n: "2", chi: b.chi2, mantiene: b.chi1, titolo: b.titolo2, emoji: b.emoji2, usato: b.usato2 }];
     return [{ n: "", chi: b.di, mantiene: b.da, titolo: b.titolo, emoji: b.emoji, usato: b.usato, cuori: b.come === "cuori" ? b.costo : 0 }];
   }
+  const chiesto = b => tipo(b) === "regalo" && b.stato === "chiesto";
   function gruppo(b) {
-    if (tipo(b) === "patto" && b.stato === "proposto") return "decidere";
+    if ((tipo(b) === "patto" && b.stato === "proposto") || chiesto(b)) return "decidere";
     if (tipo(b) === "patto" && b.stato === "no") return "usati";
     return meta(b).some(m => !m.usato) ? "daUsare" : "usati";
   }
@@ -115,6 +135,11 @@
     const patto = tipo(b) === "patto";
     li.className = "buono" + (patto ? " patto" : "") + (patto && b.stato === "no" ? " no" : "");
     li.textContent = "";
+    if (chiesto(b)) {
+      const p = document.createElement("p"); p.className = "patto-testa";
+      p.textContent = io === b.da ? App.nome(b.di) + " aspetta da te questo buono" : "Aspetta il sì di " + App.nome(b.da);
+      li.appendChild(p);
+    }
     if (patto) {
       const p = document.createElement("p"); p.className = "patto-testa";
       p.textContent = b.stato === "proposto" ? (io === b.chi2 ? App.nome(b.chi1) + " ti propone un patto" : "Patto proposto da " + te(b.chi1) + ": aspetta il sì di " + App.nome(b.chi2))
@@ -132,13 +157,19 @@
       d.querySelector("small").textContent = m.usato ? "Usato da " + tuo + " il " + quandoBreve(m.usato)
         : "Per " + tuo + " · " + (io === m.mantiene ? "lo mantieni tu" : "lo mantiene " + App.nome(m.mantiene)) + (m.cuori ? " · comprato con " + m.cuori + " ❤" : "");
       // «Usa» solo per chi ha il buono, e in un patto solo dopo il sì
-      if (!m.usato && (!patto || b.stato === "si") && (!io || io === m.chi)) d.appendChild(tasto("Usa", "usa", m.n));
+      if (!m.usato && (patto ? b.stato === "si" : !chiesto(b)) && (!io || io === m.chi)) d.appendChild(tasto("Usa", "usa", m.n));
       li.appendChild(d);
     });
     if (patto && b.stato === "proposto") {
       const t = document.createElement("div"); t.className = "patto-tasti";
       if (!io || io === b.chi2) { t.appendChild(tasto("Sì, ci sto", "si", null, "si-tasto")); t.appendChild(tasto("No", "no")); }
       else t.appendChild(tasto("Ritira la proposta", "togli"));
+      li.appendChild(t);
+    }
+    if (chiesto(b)) {
+      const t = document.createElement("div"); t.className = "patto-tasti";
+      if (!io || io === b.da) { t.appendChild(tasto("Sì, ci sto", "si", null, "si-tasto")); t.appendChild(tasto("In cambio…", "cambio")); }
+      else t.appendChild(tasto("Ritira", "togli"));
       li.appendChild(t);
     }
     if (patto && b.stato === "no") { const t = document.createElement("div"); t.className = "patto-tasti"; t.appendChild(tasto("Togli", "togli")); li.appendChild(t); }
@@ -152,24 +183,38 @@
       if (!confirm("Usare adesso il buono «" + m.titolo + "»?")) return;
       Dati.cambiaMappa("buoni", id, Object.assign({}, b, { ["usato" + m.n]: true }));
       App.vibra(30); App.avviso("Buono usato! Ora tocca a " + App.nome(m.mantiene) + " 😉");
-    } else if (a === "si") {
-      Dati.cambiaMappa("buoni", id, Object.assign({}, b, { stato: "si", risposta: true }));
-      App.vibra(30); App.avviso("Patto fatto 🤝 ora ognuno ha la sua metà");
-    } else if (a === "no") {
+    } else if (a === "si") rispondiSi(id);
+    else if (a === "cambio") inCambio(id);
+    else if (a === "no") {
       if (!confirm("Dire di no a questo patto?")) return;
       Dati.cambiaMappa("buoni", id, Object.assign({}, b, { stato: "no", risposta: true })); App.vibra();
     } else if (a === "togli") {
-      if (!confirm(b.stato === "proposto" ? "Ritirare la proposta?" : "Togliere questo patto?")) return;
+      if (!confirm(b.stato === "proposto" || chiesto(b) ? "Ritirare la proposta?" : "Togliere questo patto?")) return;
       Dati.cambiaMappa("buoni", id, null); App.vibra();
     }
   });
+
+  function rispondiSi(id) {
+    const b = Dati.mappa("buoni")[id]; if (!b) return;
+    Dati.cambiaMappa("buoni", id, Object.assign({}, b, { stato: "si", risposta: true }));
+    App.vibra(30); App.avviso(chiesto(b) ? "Fatto 🤝 ora " + App.nome(b.di) + " può usarlo quando vuole" : "Patto fatto 🤝 ora ognuno ha la sua metà");
+  }
+  // «In cambio…»: il buono chiesto diventa un patto. L'altro ha il suo buono, tu scegli cosa ottieni; ora è l'altro a dire sì.
+  let cambioDi = null;
+  function inCambio(id) {
+    const b = Dati.mappa("buoni")[id]; if (!b) return;
+    $("#nuovoBuono").click();
+    App.pillolaSu($("#fBuoCome"), "come", "patto");
+    cambioDi = { id, b }; campi[1].value = b.titolo; idea = [null, null];
+    aggiornaModulo(); setTimeout(() => campi[0].focus(), 350);
+  }
 
   // ---- nuovo buono: un regalo, o un patto (due metà) ----
   const cat = $("#fBuoCatalogo"), campi = [$("#fBuoTesto"), $("#fBuoTesto2")];
   IDEE.forEach((x, i) => {
     const t = document.createElement("button"); t.type = "button"; t.dataset.i = i;
     t.innerHTML = "<span></span><b></b><small></small>";
-    t.firstChild.textContent = x.emoji; t.querySelector("b").textContent = x.titolo; t.querySelector("small").textContent = x.costo + " ❤";
+    t.firstChild.textContent = x.emoji; t.querySelector("b").textContent = x.titolo; t.querySelector("small").textContent = x.costo.toLocaleString("it-IT") + " ❤";
     cat.appendChild(t);
   });
   let idea = [null, null], dove = null;   // l'idea scelta in ogni campo; il campo toccato per ultimo
@@ -193,6 +238,9 @@
     cat.classList.toggle("con-cuori", m === "cuori");
     $("#fBuoCosto").hidden = m !== "cuori";
     cat.querySelectorAll("button").forEach(x => x.classList.toggle("si", idea.includes(+x.dataset.i) && (patto || idea[0] === +x.dataset.i)));
+    $("#fBuoCome").hidden = !!cambioDi;   // «in cambio»: è per forza un patto
+    campi[1].readOnly = !!cambioDi;
+    if (cambioDi) $("#fBuoSpiega").textContent = App.nome(cambioDi.b.di) + " ti chiede «" + cambioDi.b.titolo + "»: scegli cosa vuoi tu in cambio. Vale quando dice sì.";
     const v = $("#fBuoVai"), manca = m === "cuori" ? costoOra() - cuori()[c] : 0;
     v.disabled = manca > 0;
     v.textContent = patto ? "Proponi il patto a " + App.nome(due) : manca > 0 ? "Servono altri " + manca + " ❤"
@@ -213,7 +261,7 @@
   });
   $("#fBuoCosto").addEventListener("input", aggiornaModulo);
   $("#nuovoBuono").addEventListener("click", () => {
-    idea = [null, null]; dove = null; campi.forEach(x => { x.value = ""; }); $("#fBuoCosto").value = 20;
+    idea = [null, null]; dove = null; cambioDi = null; campi.forEach(x => { x.value = ""; }); $("#fBuoCosto").value = 20;
     const io = Dati.io();
     App.pillolaSu($("#fBuoChi"), "chi", io ? altro(io) : "lei");   // di solito si regala all'altro
     App.pillolaSu($("#fBuoCome"), "come", "regalo");
@@ -223,12 +271,14 @@
     e.preventDefault();
     const m = modo(), patto = m === "patto", io = Dati.io(), c = scelto();
     const t = campi.map(x => { const v = x.value.trim(); return v && v[0].toUpperCase() + v.slice(1); });
-    const em = i => idea[i] != null ? IDEE[idea[i]].emoji : "🎟️";
+    const em = i => idea[i] != null ? IDEE[idea[i]].emoji : (i === 1 && cambioDi ? cambioDi.b.emoji || "🎟️" : "🎟️");
     if (!t[0] || (patto && !t[1])) { App.avviso(patto ? "Scrivi le due metà del patto, o scegli tra le idee" : "Scrivi il buono, o scegli un'idea"); return; }
-    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const id = cambioDi ? cambioDi.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    if (cambioDi && !Dati.mappa("buoni")[id]) { cambioDi = null; App.chiudi(); App.avviso("Questo buono non c'è più"); return; }
     if (patto) {
       const uno = io || c, due = altro(uno);
       Dati.cambiaMappa("buoni", id, { tipo: "patto", chi1: uno, titolo1: t[0], emoji1: em(0), usato1: false, chi2: due, titolo2: t[1], emoji2: em(1), usato2: false, stato: "proposto", quando: true });
+      cambioDi = null;
       App.chiudi(); App.vibra(30); App.avviso("Patto proposto: aspetta il sì di " + App.nome(due));
       return;
     }
@@ -296,6 +346,6 @@
     else if (cosa === "fatte" && MISSIONI_ACCESE) { disegnaMissioni(); disegnaCuori(); }
     else if (cosa === "tutto" || cosa === "nomi" || cosa === "coppia") tutto();
   });
-  App.gioco = { accese: MISSIONI_ACCESE, settimana, missioniDi, cuori, perId, tipo, meta, gruppo };
+  App.gioco = { accese: MISSIONI_ACCESE, settimana, missioniDi, cuori, perId, tipo, meta, gruppo, chiesto, IDEE, ideeBenvenuto, rispondiSi, inCambio };
   tutto();
 })();
