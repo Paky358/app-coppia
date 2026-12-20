@@ -1,5 +1,7 @@
 // NUBE — i dati condivisi della coppia su Firebase (progetto nuovo e separato, mai quello di Revel House).
-// Accesso «anonimo»: niente email né password, ogni telefono ha il suo accesso fatto da solo al primo avvio.
+// Accesso: con ACCESSO_GOOGLE (js/config.js) si entra con Google e la coppia resta legata all'account, non al telefono;
+// chi era già dentro in modo «anonimo» (accesso fatto da solo dal telefono) collega Google allo STESSO accesso e non perde niente.
+// Con ACCESSO_GOOGLE spento: accesso anonimo come all'inizio (niente email né password).
 // La coppia si collega col CODICE D'INVITO (mai scegliendo da un elenco). Ora delle cose condivise = ora del server.
 //
 // Come stanno i dati (niente liste dentro le liste):
@@ -22,6 +24,7 @@
 window.MotoreNube = function (config, emetti) {
   const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
   const COPIA = "coppia.nube.copia" + (window.FINTO_FIREBASE ? "." + window.FINTO_FIREBASE.uid : "");   // copia sul telefono: all'apertura si vede subito tutto, senza attese
+  const GOOGLE = !!window.ACCESSO_GOOGLE;
   let stato = "accesso", uid = null, coppia = null, fb = null, db = null, auth = null;
   const liste = { desideri: [], posti: [] };
   let staccaCoppia = [], staccaUtente = null;
@@ -53,8 +56,14 @@ window.MotoreNube = function (config, emetti) {
     fb = firebase.apps && firebase.apps.length ? firebase.app() : firebase.initializeApp(config);
     auth = firebase.auth(); db = firebase.firestore();
     if (db.enablePersistence) db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+    if (GOOGLE && auth.getRedirectResult) auth.getRedirectResult().catch(e => { console.error(e); emetti("errore", testoGoogle(e)); });   // se la finestra di Google non si era aperta e si è passati dalla pagina intera
     auth.onAuthStateChanged(u => {
-      if (!u) { auth.signInAnonymously().catch(e => { console.error(e); if (stato !== "pronto") cambiaStato("errore-accesso"); }); return; }
+      emetti("account");
+      if (!u) {
+        // con Google acceso nessun accesso fatto da solo: si entra col tasto «Entra con Google»
+        if (GOOGLE) { if (staccaUtente) { staccaUtente(); staccaUtente = null; } lascia(); uid = null; cambiaStato("da-entrare"); return; }
+        auth.signInAnonymously().catch(e => { console.error(e); if (stato !== "pronto") cambiaStato("errore-accesso"); }); return;
+      }
       if (uid && uid !== u.uid) { coppia = null; liste.desideri = []; liste.posti = []; emetti("tutto"); }
       uid = u.uid;
       if (staccaUtente) staccaUtente();
@@ -158,13 +167,68 @@ window.MotoreNube = function (config, emetti) {
   async function abbandona() {
     if (coppia && coppia.membri.length === 1 && coppia.codice) await db.doc("inviti/" + coppia.codice).delete().catch(() => {});
   }
+  // ---- Google ----
+  function fornitore() { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" }); return p; }
+  const PAGINA_INTERA = ["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"];
+  const ANNULLATO = ["auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/user-cancelled"];
+  function testoGoogle(e) {
+    const c = e && e.code;
+    if (c === "auth/network-request-failed") return "Manca la connessione: collegati e riprova";
+    if (c === "auth/unauthorized-domain") return "Il sito non è ancora tra quelli permessi in Firebase";
+    if (c === "auth/operation-not-allowed") return "L'accesso con Google non è ancora acceso in Firebase";
+    return "Non sono riuscito a entrare con Google: riprova";
+  }
+  function sbaglioGoogle(e) {
+    if (e && ANNULLATO.includes(e.code)) return Object.assign(new Error("annullato"), { code: e.code });
+    if (e && (e.code === "auth/credential-already-in-use" || e.code === "auth/email-already-in-use")) {
+      const P = firebase.auth.GoogleAuthProvider;
+      return Object.assign(new Error("gia-usato"), { credential: e.credential || (P.credentialFromError && P.credentialFromError(e)) || null });
+    }
+    console.error(e);
+    return Object.assign(new Error("google"), { code: e && e.code, testo: testoGoogle(e) });
+  }
   const LETTERE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // senza 0/O e 1/I, che si confondono
   const nuovoCodice = () => { const a = new Uint32Array(6); crypto.getRandomValues(a); return [...a].map(n => LETTERE[n % LETTERE.length]).join(""); };
   const pulisci = c => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 
   return {
     nube: true,
-    stato: () => stato,                     // "accesso" | "senza-coppia" | "pronto" | "senza-rete" | "errore-accesso"
+    google: GOOGLE,
+    // chi è entrato: { anonimo, email } (la mail la sa solo questo telefono, non si salva nella coppia)
+    account() {
+      const u = auth && auth.currentUser; if (!u) return null;
+      const g = (u.providerData || []).find(p => p && p.providerId === "google.com");
+      return { anonimo: !g, email: g ? g.email : null };
+    },
+    async entraConGoogle() {
+      try { await auth.signInWithPopup(fornitore()); }
+      catch (e) {
+        if (e && PAGINA_INTERA.includes(e.code)) return auth.signInWithRedirect(fornitore());
+        throw sbaglioGoogle(e);
+      }
+    },
+    // collega Google all'accesso di adesso: stesso accesso, stessa coppia, niente si perde
+    async collegaGoogle() {
+      const u = auth && auth.currentUser; if (!u) throw new Error("rete");
+      try { await u.linkWithPopup(fornitore()); }
+      catch (e) {
+        if (e && e.code === "auth/provider-already-linked") { emetti("account"); return; }
+        if (e && PAGINA_INTERA.includes(e.code)) return u.linkWithRedirect(fornitore());
+        throw sbaglioGoogle(e);
+      }
+      emetti("account");
+    },
+    // l'account Google era già usato altrove: si entra con quello (questo telefono passa alla sua coppia)
+    async passaAGoogle(credenziale) {
+      try { if (credenziale) await auth.signInWithCredential(credenziale); else await auth.signInWithPopup(fornitore()); }
+      catch (e) { throw sbaglioGoogle(e); }
+    },
+    // esce dall'account su questo telefono (solo se è un account Google: un accesso anonimo non si ritroverebbe più)
+    async esciAccount() {
+      const a = this.account(); if (!a || a.anonimo) throw new Error("anonimo");
+      await auth.signOut();
+    },
+    stato: () => stato,                     // "accesso" | "da-entrare" (Google, nessuno dentro) | "senza-coppia" | "pronto" | "senza-rete" | "errore-accesso"
     io: () => (coppia && coppia.chi[uid]) || null,
     chiDi: u => (coppia && coppia.chi[u]) || null,   // "lui"/"lei" di chi ha aggiunto una cosa
     collegati: () => coppia ? coppia.membri.length : 0,

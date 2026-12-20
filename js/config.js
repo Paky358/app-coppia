@@ -9,3 +9,8 @@ window.CONFIG_NUBE = {
   messagingSenderId: "978866620119",
   appId: "1:978866620119:web:9b301be7037dcb458a1292",
 };
+
+// ENTRA CON GOOGLE — false finché il proprietario non ha acceso «Google» in Firebase (Authentication → Metodo di accesso)
+// e messo paky358.github.io tra i domini autorizzati. Con false tutto resta come prima (accesso anonimo, nessun tasto Google).
+// Con true: chi apre l'app la prima volta entra con Google; chi è già dentro può collegare il suo account senza perdere niente.
+window.ACCESSO_GOOGLE = false;

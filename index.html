@@ -42,6 +42,7 @@
     <!-- OGGI: la prima schermata -->
     <section class="vista attiva" id="v-oggi">
       <div class="capito" data-capito="oggi"><p>Le novità tra voi due di oggi: quante volte vi siete visti, i buoni da usare e cosa ha aggiunto l'altro.</p><button type="button">Ho capito</button></div>
+      <div class="google-avviso" id="oggiGoogle" hidden><p><b>Collega il tuo account Google</b> e ritrovi la coppia anche se cambi telefono.</p><span class="due-tasti"><button type="button" id="oggiGoogleSi">Collega</button><button type="button" class="piano" id="oggiGoogleDopo">Più tardi</button></span></div>
       <button type="button" class="oggi-conto" id="oggiConto"><b id="oggiNumero">0</b><span><span id="oggiTesto"></span><small>Il vostro calendario ›</small></span></button>
       <button type="button" class="oggi-scheda" id="oggiMissione"></button>
       <div class="oggi-scheda in-arrivo">💬 <span><b>Domanda del giorno</b><small>In arrivo: una domanda a testa, le risposte si scoprono insieme</small></span></div>
@@ -290,6 +291,7 @@
 <form class="foglio" id="fImpostazioni" autocomplete="off">
   <div class="foglio-testa"><h2>Noi</h2><button type="button" class="chiudi" aria-label="Chiudi">✕</button></div>
   <p class="aiuto">Le cose da sapere di voi due: ognuno scrive la sua scheda, l'altro la legge.</p>
+  <div class="campo account" id="iAccount" hidden></div>
   <div class="schede-noi">
     <button type="button" class="scheda-tasto" data-scheda="lui"><b>La scheda di <span class="nLui">Lui</span></b><small></small></button>
     <button type="button" class="scheda-tasto" data-scheda="lei"><b>La scheda di <span class="nLei">Lei</span></b><small></small></button>
@@ -332,6 +334,11 @@
     </form>
     <p class="bv-errore" id="oEntraErrore" hidden></p>
   </section>
+  <section class="opzione" id="oAccount" hidden>
+    <h3>Il tuo account</h3>
+    <p class="aiuto" id="oAccountTesto"></p>
+    <button type="button" class="tasto-opzione" id="oEsciAccount">Esci dall'account</button>
+  </section>
   <section class="opzione">
     <h3>Uscire dalla coppia</h3>
     <p class="aiuto" id="oEsciTesto"></p>
@@ -357,6 +364,13 @@
       <h1>Noi due</h1>
       <p id="bvAttesaTesto">Un attimo, preparo l'app…</p>
       <button class="principale" type="button" id="bvRiprova" hidden>Riprova</button>
+    </section>
+    <section id="bvGoogle" hidden>
+      <h1>Noi due</h1>
+      <p>Entra con il tuo account Google: la coppia resta legata a te, anche se cambi telefono.</p>
+      <button class="principale" type="button" id="bvGoogleTasto">Entra con Google</button>
+      <p class="bv-errore" id="bvGoogleErrore" hidden></p>
+      <p class="bv-nota">Se la finestra di Google non si apre, apri l'app da Chrome invece che dall'icona e riprova.</p>
     </section>
     <section id="bvScelta" hidden>
       <h1>Noi due</h1>

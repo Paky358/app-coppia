@@ -3,7 +3,7 @@
 (function () {
   if (!Dati.nube) return;
   const $ = App.$, box = $("#benvenuto");
-  const pannelli = ["bvAttesa", "bvScelta", "bvCrea", "bvCodice", "bvEntra"];
+  const pannelli = ["bvAttesa", "bvGoogle", "bvScelta", "bvCrea", "bvCodice", "bvEntra"];
   let codiceMostrato = null;   // dopo «Crea la coppia» il codice resta a schermo finché non si tocca «Vai all'app»
   let invito = null;
   function leggiInvito() {
@@ -27,9 +27,10 @@
       if (invito) { const c = invito; invito = null; setTimeout(() => { $("#apriOpzioni").click(); $("#oCodice").value = c; App.avviso("Per entrare con questo codice tocca «Entra»"); }, 300); }
       return;
     }
+    if (s === "da-entrare") return mostra("bvGoogle");   // con Google: prima si entra, poi coppia o codice
     if (s === "senza-coppia") {
       if (invito) { $("#bvCodiceScritto").value = invito; invito = null; return mostra("bvEntra"); }
-      if (box.hidden || $("#bvAttesa").hidden === false) mostra("bvScelta");
+      if (box.hidden || !$("#bvAttesa").hidden || !$("#bvGoogle").hidden) mostra("bvScelta");
       return;
     }
     mostra("bvAttesa");
@@ -90,6 +91,50 @@
     });
   });
 
+  // ---- Google: entrare, collegare l'account (chi era già dentro non perde niente), uscire dall'account ----
+  $("#bvGoogleTasto").addEventListener("click", () => {
+    errore("#bvGoogleErrore", "");
+    occupato($("#bvGoogleTasto"), "Apro Google…", async () => {
+      try { await Dati.entraConGoogle(); App.vibra(25); }
+      catch (err) { if (err.message !== "annullato") errore("#bvGoogleErrore", err.testo || "Non sono riuscito a entrare con Google: riprova."); }
+    });
+  });
+  function collega(tasto) {
+    occupato(tasto, "…", async () => {
+      try { await Dati.collegaGoogle(); App.vibra(30); App.avviso("Fatto: la coppia è legata al tuo account Google"); }
+      catch (err) {
+        if (err.message === "annullato") return;
+        if (err.message === "gia-usato") {
+          if (!confirm("Questo account Google è già usato in «Noi due», forse su un altro telefono.\n\nVuoi entrare con quell'account? Questo telefono passa alla sua coppia. Quella di adesso resta salvata, ma per tornarci servirà un codice per rientrare.")) return;
+          try { await Dati.passaAGoogle(err.credential); App.chiudi(); }
+          catch (e2) { if (e2.message !== "annullato") App.avviso(e2.testo || "Non sono riuscito a entrare con Google: riprova"); }
+          return;
+        }
+        App.avviso(err.testo || "Non sono riuscito a collegare Google: riprova");
+      }
+    });
+  }
+  const DOPO = "coppia.google.dopo";
+  function mostraAccount() {
+    const a = Dati.google && Dati.stato() === "pronto" ? Dati.account() : null;
+    const r = $("#iAccount"); r.hidden = !a;
+    if (a && a.anonimo) {
+      r.innerHTML = '<span><b>Collega il tuo account Google</b><small>Così ritrovi la coppia anche se cambi telefono o cancelli i dati.</small></span><button type="button">Collega</button>';
+      r.querySelector("button").addEventListener("click", e => collega(e.currentTarget));
+    } else if (a) { r.innerHTML = "<span><b>✔ Entrato con Google</b><small></small></span>"; r.querySelector("small").textContent = a.email || ""; }
+    let dopo = 0; try { dopo = +localStorage.getItem(DOPO) || 0; } catch (e) {}
+    $("#oggiGoogle").hidden = !(a && a.anonimo && Date.now() > dopo);
+    $("#oAccount").hidden = !(a && !a.anonimo);
+    if (a && !a.anonimo) $("#oAccountTesto").textContent = "Sei entrato con Google" + (a.email ? " (" + a.email + ")" : "") + ". Uscendo, la coppia resta tua: per tornare basta «Entra con Google».";
+  }
+  $("#oggiGoogleSi").addEventListener("click", e => collega(e.currentTarget));
+  $("#oggiGoogleDopo").addEventListener("click", () => { try { localStorage.setItem(DOPO, Date.now() + 3 * 864e5); } catch (e) {} mostraAccount(); });
+  $("#oEsciAccount").addEventListener("click", async () => {
+    if (!confirm("Uscire dall'account Google su questo telefono?\n\nLa coppia resta tua e non si cancella niente: per tornare basta «Entra con Google».")) return;
+    try { await Dati.esciAccount(); App.chiudi(); }
+    catch (err) { console.error(err); App.avviso("Non ci sono riuscito: riprova"); }
+  });
+
   // ---- opzioni della coppia (in «Noi»): uscire, entrare con un codice, far rientrare l'altro ----
   const altroNome = () => App.nome(Dati.io() === "lui" ? "lei" : "lui");
   function opzioni() {
@@ -142,6 +187,9 @@
     else if (n === 2 && collegatiPrima === 2 && membriPrima && Dati.membri().join() !== membriPrima) { App.vibra(40); App.avviso("Di nuovo collegati con " + altroNome() + " 💞"); }
     collegatiPrima = n; membriPrima = Dati.membri().join();
   }
-  Dati.ascolta(cosa => { if (cosa === "coppia" || cosa === "nomi") { aggiorna(); riga(); opzioni(); } });
-  aggiorna(); riga(); opzioni();
+  Dati.ascolta(cosa => {
+    if (cosa === "coppia" || cosa === "nomi") { aggiorna(); riga(); opzioni(); mostraAccount(); }
+    else if (cosa === "account") mostraAccount();
+  });
+  aggiorna(); riga(); opzioni(); mostraAccount();
 })();

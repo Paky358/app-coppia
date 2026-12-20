@@ -188,9 +188,9 @@ main { flex: 1; min-height: 0; position: relative; }
 
 /* ====== IN ARRIVO ====== */
 /* ---- la riga che spiega la sezione la prima volta ---- */
-.capito { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--carta); border: 1px solid var(--bordo); border-left: 3px solid var(--mio); flex-shrink: 0; }
-.capito p { margin: 0; flex: 1; font-size: 13px; line-height: 1.35; color: var(--testo); }
-.capito button { flex-shrink: 0; font-size: 13px; font-weight: 700; padding: 6px 10px; border-radius: 99px; background: var(--campo); color: var(--testo); }
+.capito, .google-avviso { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--carta); border: 1px solid var(--bordo); border-left: 3px solid var(--mio); flex-shrink: 0; }
+.capito p, .google-avviso p { margin: 0; flex: 1; font-size: 13px; line-height: 1.35; color: var(--testo); }
+.capito button, .google-avviso button { flex-shrink: 0; font-size: 13px; font-weight: 700; padding: 6px 10px; border-radius: 99px; background: var(--campo); color: var(--testo); }
 /* linguette: un pannello alla volta, che riempie la schermata */
 .pannello { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .pannello[hidden] { display: none; }
@@ -436,3 +436,12 @@ input::placeholder { color: var(--testo-2); opacity: .7; }
 #oRientroRiga { margin-top: 10px; }
 #oEntra input { text-transform: uppercase; letter-spacing: 2px; }
 .bv-nota { font-size: 13px; color: var(--testo-2); margin: 16px 0 0; line-height: 1.4; }
+
+/* ---- account Google ---- */
+.account { display: flex; align-items: center; gap: 10px; background: var(--carta); border: 1px solid var(--bordo); border-radius: 12px; padding: 10px 12px; }
+.account span { flex: 1; min-width: 0; }
+.account b { display: block; font-size: 14px; }
+.account small { display: block; font-size: 12px; color: var(--testo-2); overflow: hidden; text-overflow: ellipsis; }
+.account button { flex-shrink: 0; padding: 8px 14px; border-radius: 99px; background: var(--accento); color: var(--su-accento); font-weight: 700; font-size: 14px; }
+.google-avviso .due-tasti { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.google-avviso .piano { background: transparent; color: var(--testo-2); font-weight: 500; padding: 2px 6px; }
