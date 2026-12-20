@@ -426,3 +426,13 @@ input::placeholder { color: var(--testo-2); opacity: .7; }
 .richiamo small { display: block; font-size: 12px; color: var(--testo-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* la scheda è lunga: «Salva» resta sempre in vista in fondo */
 #fScheda #sVai { position: sticky; bottom: 0; box-shadow: 0 0 0 10px var(--fondo); }
+
+/* ---- opzioni della coppia ---- */
+.opzione { padding: 12px 0; border-bottom: 1px solid var(--bordo); }
+.opzione:last-of-type { border-bottom: 0; }
+.opzione h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+.opzione .aiuto { margin: 0 0 10px; }
+.tasto-opzione { width: 100%; padding: 11px; border-radius: 12px; background: var(--carta); border: 1px solid var(--bordo); font-weight: 700; font-size: 15px; }
+#oRientroRiga { margin-top: 10px; }
+#oEntra input { text-transform: uppercase; letter-spacing: 2px; }
+.bv-nota { font-size: 13px; color: var(--testo-2); margin: 16px 0 0; line-height: 1.4; }

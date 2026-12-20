@@ -5,13 +5,16 @@
 // Come stanno i dati (niente liste dentro le liste):
 //   utenti/{uid}               { coppia }                         solo il proprio
 //   inviti/{CODICE}            { coppia, da, per, creato }        si legge solo sapendo il codice (niente elenco)
+//                              + sostituisce:uid per i codici «per rientrare»: chi lo usa prende il posto di quel telefono
+//                              (stesso «lui»/«lei»; il vecchio uid resta in «chi», così le cose che aveva aggiunto restano sue)
 //   coppie/{id}                { membri:[uid], chi:{uid:"lui"|"lei"}, nomi:{lui,lei}, case:{lui:{lat,lng,indirizzo}|null, lei:…},
 //                              giorni:{"2026-12-20":true, …} (i giorni in cui vi siete visti; false = tolto),
 //                              fatte:{"2026-W51:m07":{chi,quando}} (missioni fatte, per ora spente),
 //                              buoni:{id: regalo {tipo:"regalo",titolo,emoji,di,da,usato,quando}
 //                                       | patto {tipo:"patto",chi1,titolo1,emoji1,usato1,chi2,titolo2,emoji2,usato2,stato:"proposto"|"si"|"no",risposta,quando}},
 //                              schede:{lui:{colore,pizza,scarpe,…, x<id>:{n,v} (voci aggiunte), quando}, lei:{…}} (la scheda di ognuno),
-//                              colori:{lui:"blu",lei:"giallo"} (i due colori scelti in «Noi»), codice, creata }
+//                              colori:{lui:"blu",lei:"giallo"} (i due colori scelti in «Noi»), codice, creata,
+//                              rientro, rientroDa (il codice per rientrare in attesa e chi l'ha fatto), invito (l'ultimo codice usato) }
 //   (giorni, missioni e buoni stanno nel foglio della coppia: così non servono regole nuove)
 //   coppie/{id}/desideri/{id}  { di, nome, link, cuori, preso, foto, da, creato }
 //   coppie/{id}/posti/{id}     { nome, indirizzo, lat, lng, stato, votoLui, votoLei, nota, da, creato }
@@ -90,13 +93,19 @@ window.MotoreNube = function (config, emetti) {
       const d = s.data({ serverTimestamps: "estimate" });
       const primaMappe = MAPPE.map(m => JSON.stringify(coppia && coppia[m] || {}));
       const prima = JSON.stringify(nomi), primaCase = JSON.stringify(coppia && coppia.case || null), primaGiorni = JSON.stringify(coppia && coppia.giorni || {}), primaColori = JSON.stringify(coppia && coppia.colori || {});
-      coppia = { id, membri: d.membri || [], chi: d.chi || {}, nomi: d.nomi || nomi, codice: d.codice || null, case: Object.assign({ lui: null, lei: null }, d.case), giorni: Object.assign({}, d.giorni), colori: Object.assign({}, d.colori) };
+      coppia = { id, membri: d.membri || [], chi: d.chi || {}, nomi: d.nomi || nomi, codice: d.codice || null, rientro: d.rientro || null, rientroDa: d.rientroDa || null, case: Object.assign({ lui: null, lei: null }, d.case), giorni: Object.assign({}, d.giorni), colori: Object.assign({}, d.colori) };
       MAPPE.forEach(m => { coppia[m] = normaMappa(d[m]); });
       nomi = Object.assign({ lui: "Lui", lei: "Lei" }, coppia.nomi);
       // chi ha creato la coppia toglie l'invito quando entra l'altro (il codice non serve più)
       if (coppia.membri.length >= 2 && coppia.codice && coppia.chi[uid] && d.creatore === uid) {
         db.doc("inviti/" + coppia.codice).delete().catch(() => {});
         db.doc("coppie/" + id).update({ codice: null }).catch(() => {});
+      }
+      // chi ha fatto il codice per rientrare lo toglie quando l'altro è rientrato (il codice non serve più)
+      if (d.rientro && d.rientroDa === uid && d.invito === d.rientro) {
+        db.doc("inviti/" + d.rientro).delete().catch(() => {});
+        db.doc("coppie/" + id).update({ rientro: null, rientroDa: null }).catch(() => {});
+        coppia.rientro = coppia.rientroDa = null;
       }
       salvaCopia();
       if (JSON.stringify(nomi) !== prima) emetti("nomi");
@@ -145,6 +154,10 @@ window.MotoreNube = function (config, emetti) {
     };
   }
 
+  // lasciando una coppia dove c'era solo questo telefono, il suo codice d'invito non serve più
+  async function abbandona() {
+    if (coppia && coppia.membri.length === 1 && coppia.codice) await db.doc("inviti/" + coppia.codice).delete().catch(() => {});
+  }
   const LETTERE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // senza 0/O e 1/I, che si confondono
   const nuovoCodice = () => { const a = new Uint32Array(6); crypto.getRandomValues(a); return [...a].map(n => LETTERE[n % LETTERE.length]).join(""); };
   const pulisci = c => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -155,6 +168,8 @@ window.MotoreNube = function (config, emetti) {
     io: () => (coppia && coppia.chi[uid]) || null,
     chiDi: u => (coppia && coppia.chi[u]) || null,   // "lui"/"lei" di chi ha aggiunto una cosa
     collegati: () => coppia ? coppia.membri.length : 0,
+    membri: () => coppia ? coppia.membri.slice() : [],
+    rientro: () => coppia && coppia.rientro && coppia.membri.length >= 2 ? coppia.rientro : null,
     codice: () => coppia && coppia.membri.length < 2 ? coppia.codice : null,
     desideri: lista("desideri"), posti: lista("posti"),
     nomi: () => Object.assign({}, nomi),
@@ -210,11 +225,44 @@ window.MotoreNube = function (config, emetti) {
       if (codice.length !== 6) throw new Error("codice-corto");
       const inv = await db.doc("inviti/" + codice).get();
       if (!inv.exists) throw new Error("codice-sbagliato");
-      const { coppia: id, per } = inv.data();
-      try {
-        await db.doc("coppie/" + id).update({ membri: firebase.firestore.FieldValue.arrayUnion(uid), invito: codice, ["chi." + uid]: per });
-      } catch (e) { throw new Error("coppia-piena"); }
+      const { coppia: id, per, da, sostituisce } = inv.data();
+      if (coppia && coppia.id === id && coppia.membri.includes(uid)) throw new Error("gia-dentro");
+      if (sostituisce && sostituisce !== uid) {
+        // codice per rientrare: questo telefono prende il posto di chi era rimasto fuori (stesso «lui» o «lei», con tutte le sue cose).
+        // La coppia non si può leggere prima di esserci dentro: i membri nuovi sono chi ha fatto il codice e questo telefono.
+        try { await db.doc("coppie/" + id).update({ membri: [da, uid], invito: codice, ["chi." + uid]: per }); }
+        catch (e) { throw new Error("codice-usato"); }
+      } else if (!sostituisce) {
+        try {
+          await db.doc("coppie/" + id).update({ membri: firebase.firestore.FieldValue.arrayUnion(uid), invito: codice, ["chi." + uid]: per });
+        } catch (e) { throw new Error("coppia-piena"); }
+      } else {
+        // era uscito da solo ed è ancora nella coppia: basta riaprirla (e segnare il codice come usato, così l'altro lo toglie)
+        await db.doc("coppie/" + id).update({ invito: codice }).catch(() => {});
+      }
+      await abbandona();
       await db.doc("utenti/" + uid).set({ coppia: id });
+    },
+    // «Opzioni della coppia»: il codice per far rientrare l'altro (se ha cambiato telefono o è finito fuori)
+    async creaRientro() {
+      if (!db || !coppia) throw new Error("rete");
+      const altro = coppia.membri.find(u => u !== uid);
+      if (!altro) throw new Error("solo");
+      if (coppia.rientro && coppia.rientroDa === uid) return coppia.rientro;
+      let codice;
+      for (let i = 0; i < 5; i++) {
+        codice = nuovoCodice();
+        try { await db.doc("inviti/" + codice).set({ coppia: coppia.id, da: uid, per: coppia.chi[altro] || (coppia.chi[uid] === "lui" ? "lei" : "lui"), sostituisce: altro, creato: ts() }); break; }
+        catch (e) { if (i === 4) throw e; }
+      }
+      await db.doc("coppie/" + coppia.id).update({ rientro: codice, rientroDa: uid });
+      return codice;
+    },
+    // esce dalla coppia SU QUESTO TELEFONO: non si cancella niente, l'altro continua a vedere tutto
+    async esci() {
+      if (!db) throw new Error("rete");
+      await abbandona();
+      await db.doc("utenti/" + uid).set({ coppia: null });
     },
   };
 };

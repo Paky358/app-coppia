@@ -305,8 +305,39 @@
     <span class="etichetta">Il colore di <span class="nLei">Lei</span> <small>(la luce in basso a sinistra)</small></span>
     <div class="colori" id="iColoreLei"></div>
   </div>
+  <button type="button" class="secondario" id="apriOpzioni" hidden>Opzioni della coppia</button>
   <button class="principale" type="submit">Fatto</button>
 </form>
+
+<!-- OPZIONI DELLA COPPIA: uscire, entrare con un codice, far rientrare l'altro (solo con Firebase) -->
+<div class="foglio" id="fOpzioni">
+  <div class="foglio-testa"><h2>Opzioni della coppia</h2><button type="button" class="chiudi" aria-label="Chiudi">✕</button></div>
+  <section class="opzione" id="oInvito" hidden>
+    <h3>Il codice d'invito</h3>
+    <p class="aiuto">L'altro telefono non è ancora entrato: mandagli questo codice.</p>
+    <div class="riga-link"><b class="collega-codice" id="oInvitoCodice"></b><button type="button" id="oInvitoManda">Manda</button></div>
+  </section>
+  <section class="opzione" id="oRientro" hidden>
+    <h3>Far rientrare <span class="oAltro"></span></h3>
+    <p class="aiuto">Se ha cambiato telefono, o sul suo telefono l'app chiede di creare una coppia nuova: crea un codice e mandaglielo. Rientra al suo posto, con tutte le sue cose.</p>
+    <button type="button" class="tasto-opzione" id="oRientroCrea">Crea il codice per rientrare</button>
+    <div class="riga-link" id="oRientroRiga" hidden><b class="collega-codice" id="oRientroCodice"></b><button type="button" id="oRientroManda">Manda</button></div>
+  </section>
+  <section class="opzione">
+    <h3>Entrare in un'altra coppia</h3>
+    <p class="aiuto">Ti hanno mandato un codice, anche un codice per rientrare? Scrivilo qui.</p>
+    <form class="riga-link" id="oEntra" autocomplete="off">
+      <input type="text" id="oCodice" maxlength="9" placeholder="ES. K7P2QM" autocapitalize="characters" spellcheck="false">
+      <button type="submit" id="oEntraTasto">Entra</button>
+    </form>
+    <p class="bv-errore" id="oEntraErrore" hidden></p>
+  </section>
+  <section class="opzione">
+    <h3>Uscire dalla coppia</h3>
+    <p class="aiuto" id="oEsciTesto"></p>
+    <button type="button" class="tasto-opzione pericolo" id="oEsci">Esci dalla coppia</button>
+  </section>
+</div>
 
 <form class="foglio" id="fScheda" autocomplete="off">
   <div class="foglio-testa"><h2 id="sTitolo">La scheda</h2><button type="button" class="chiudi" aria-label="Chiudi">✕</button></div>
@@ -332,6 +363,7 @@
       <p>Colleghiamo i vostri due telefoni: uno di voi crea la coppia e manda il codice all'altro.</p>
       <button class="principale" type="button" id="bvInizio">Inizio io</button>
       <button class="secondario" type="button" id="bvHoCodice">Ho già un codice</button>
+      <p class="bv-nota">Eravate già collegati e l'app non ti riconosce più? Non creare una coppia nuova: chiedi all'altro il «codice per rientrare» (in «Noi», Opzioni della coppia) e tocca «Ho già un codice».</p>
     </section>
     <form id="bvCrea" hidden autocomplete="off">
       <h1>La vostra coppia</h1>

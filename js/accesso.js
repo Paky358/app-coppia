@@ -6,8 +6,13 @@
   const pannelli = ["bvAttesa", "bvScelta", "bvCrea", "bvCodice", "bvEntra"];
   let codiceMostrato = null;   // dopo «Crea la coppia» il codice resta a schermo finché non si tocca «Vai all'app»
   let invito = null;
-  const m = location.hash.match(/invito=([A-Za-z0-9]{6})/);
-  if (m) { invito = m[1].toUpperCase(); history.replaceState(null, "", location.pathname + location.search); }
+  function leggiInvito() {
+    const m = location.hash.match(/invito=([A-Za-z0-9]{6})/);
+    if (m) { invito = m[1].toUpperCase(); history.replaceState(null, "", location.pathname + location.search); }
+    return !!m;
+  }
+  leggiInvito();
+  window.addEventListener("hashchange", () => { if (leggiInvito()) aggiorna(); });   // link aperto con l'app già aperta
 
   function mostra(id) {
     box.hidden = false;
@@ -18,7 +23,8 @@
     if (codiceMostrato) return mostra("bvCodice");
     if (s === "pronto") {
       box.hidden = true;
-      if (invito) { App.avviso("Questo telefono è già collegato"); invito = null; }
+      // già in una coppia e arriva un link con un codice (per esempio per rientrare): si apre «Opzioni della coppia» col codice già scritto
+      if (invito) { const c = invito; invito = null; setTimeout(() => { $("#apriOpzioni").click(); $("#oCodice").value = c; App.avviso("Per entrare con questo codice tocca «Entra»"); }, 300); }
       return;
     }
     if (s === "senza-coppia") {
@@ -37,6 +43,13 @@
   box.querySelectorAll(".indietro").forEach(b => b.addEventListener("click", () => mostra("bvScelta")));
   App.pillole($("#bvIo"), () => App.vibra());
 
+  function testoErrore(err) {
+    const t = { "codice-corto": "Il codice ha 6 caratteri.", "codice-sbagliato": "Codice non trovato: controlla le lettere.",
+      "coppia-piena": "Questa coppia ha già due telefoni collegati: chiedi all'altro un «codice per rientrare».",
+      "codice-usato": "Con questo codice non riesco a farti rientrare: forse è già stato usato (chiedine uno nuovo), o le regole di Firebase non sono ancora aggiornate.",
+      "gia-dentro": "Sei già in questa coppia." };
+    return t[err && err.message] || "Non riesco a entrare: controlla la connessione e riprova.";
+  }
   function errore(id, testo) { const e = $(id); e.textContent = testo; e.hidden = !testo; }
   async function occupato(tasto, testo, f) {
     const prima = tasto.textContent; tasto.disabled = true; tasto.textContent = testo;
@@ -57,8 +70,8 @@
   });
 
   const linkInvito = c => location.origin + location.pathname + "#invito=" + c;
-  async function manda(c) {
-    const url = linkInvito(c), testo = "Entra nella nostra app di coppia, codice " + c + ": ";
+  async function manda(c, prima) {
+    const url = linkInvito(c), testo = (prima || "Entra nella nostra app di coppia, codice ") + c + ": ";
     try { if (navigator.share) { await navigator.share({ title: "Noi due", text: testo, url }); return; } } catch (e) { if (e.name === "AbortError") return; }
     try { await navigator.clipboard.writeText(testo + url); App.avviso("Link copiato: incollalo in un messaggio"); }
     catch (e) { App.avviso("Scrivi all'altro il codice " + c); }
@@ -73,15 +86,50 @@
       try {
         await Dati.entra($("#bvCodiceScritto").value);
         App.vibra(30); App.avviso("Collegati! 💞");
-      } catch (err) {
-        const t = { "codice-corto": "Il codice ha 6 caratteri.", "codice-sbagliato": "Codice non trovato: controlla le lettere.", "coppia-piena": "Questa coppia ha già due telefoni collegati." };
-        errore("#bvEntraErrore", t[err.message] || "Non riesco a entrare: controlla la connessione e riprova.");
-      }
+      } catch (err) { errore("#bvEntraErrore", testoErrore(err)); }
     });
   });
 
+  // ---- opzioni della coppia (in «Noi»): uscire, entrare con un codice, far rientrare l'altro ----
+  const altroNome = () => App.nome(Dati.io() === "lui" ? "lei" : "lui");
+  function opzioni() {
+    const n = Dati.collegati(), c = Dati.codice(), rc = Dati.rientro();
+    $("#apriOpzioni").hidden = Dati.stato() !== "pronto";
+    $("#oInvito").hidden = !c; if (c) $("#oInvitoCodice").textContent = c;
+    $("#oRientro").hidden = n < 2;
+    document.querySelectorAll(".oAltro").forEach(x => { x.textContent = altroNome(); });
+    $("#oRientroCrea").hidden = !!rc; $("#oRientroRiga").hidden = !rc;
+    if (rc) $("#oRientroCodice").textContent = rc;
+    $("#oEsciTesto").textContent = n >= 2
+      ? "Solo su questo telefono. Non si cancella niente: " + altroNome() + " continua a vedere tutto, e per tornare basta un codice per rientrare fatto da " + altroNome() + "."
+      : "Sei solo tu in questa coppia: le cose restano salvate, ma dopo nessuno potrà più aprirla.";
+  }
+  $("#apriOpzioni").addEventListener("click", () => { errore("#oEntraErrore", ""); $("#oCodice").value = ""; opzioni(); App.apri("#fOpzioni"); });
+  $("#oInvitoManda").addEventListener("click", () => manda(Dati.codice()));
+  $("#oRientroCrea").addEventListener("click", () => occupato($("#oRientroCrea"), "Creo…", async () => {
+    try { await Dati.creaRientro(); opzioni(); App.vibra(25); }
+    catch (err) { console.error(err); App.avviso("Non ci sono riuscito: controlla la connessione e riprova"); }
+  }));
+  $("#oRientroManda").addEventListener("click", () => manda(Dati.rientro(), "Per rientrare nella nostra app di coppia, codice "));
+  $("#oEntra").addEventListener("submit", e => {
+    e.preventDefault(); errore("#oEntraErrore", "");
+    if (!confirm("Entri nella coppia di questo codice e lasci quella di adesso, su questo telefono.\n\nNon si cancella niente."
+      + (Dati.collegati() < 2 ? " Le cose aggiunte in questa coppia restano qui e non vengono con te." : ""))) return;
+    occupato($("#oEntraTasto"), "…", async () => {
+      try { await Dati.entra($("#oCodice").value); App.chiudi(); App.vibra(30); App.avviso("Collegati! 💞"); }
+      catch (err) { console.error(err); errore("#oEntraErrore", testoErrore(err)); }
+    });
+  });
+  $("#oEsci").addEventListener("click", async () => {
+    const solo = Dati.collegati() < 2;
+    if (!confirm(solo ? "Uscire dalla coppia?\n\nSei solo tu: le cose restano salvate, ma dopo nessuno potrà più aprire questa coppia."
+      : "Uscire dalla coppia su questo telefono?\n\nNon si cancella niente: desideri, posti, buoni e schede restano, e " + altroNome() + " continua a vederli. Per tornare servirà un codice per rientrare, fatto da " + altroNome() + ".")) return;
+    try { await Dati.esci(); App.chiudi(); App.vibra(30); }
+    catch (err) { console.error(err); App.avviso("Non ci sono riuscito: controlla la connessione e riprova"); }
+  });
+
   // nelle impostazioni: il codice finché l'altro non è entrato
-  let collegatiPrima = Dati.collegati();
+  let collegatiPrima = Dati.collegati(), membriPrima = Dati.membri().join();
   function riga() {
     const r = $("#iCollega"), c = Dati.codice();
     r.hidden = Dati.stato() !== "pronto";
@@ -91,8 +139,9 @@
     } else r.innerHTML = '<span class="collega-ok">✔ I vostri due telefoni sono collegati</span>';
     const n = Dati.collegati();
     if (collegatiPrima === 1 && n === 2) { App.vibra(40); App.avviso("È entrato anche l'altro telefono 💞"); }
-    collegatiPrima = n;
+    else if (n === 2 && collegatiPrima === 2 && membriPrima && Dati.membri().join() !== membriPrima) { App.vibra(40); App.avviso("Di nuovo collegati con " + altroNome() + " 💞"); }
+    collegatiPrima = n; membriPrima = Dati.membri().join();
   }
-  Dati.ascolta(cosa => { if (cosa === "coppia") { aggiorna(); riga(); } });
-  aggiorna(); riga();
+  Dati.ascolta(cosa => { if (cosa === "coppia" || cosa === "nomi") { aggiorna(); riga(); opzioni(); } });
+  aggiorna(); riga(); opzioni();
 })();
