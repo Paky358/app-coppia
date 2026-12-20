@@ -18,7 +18,6 @@
     ["🗺️", "Il weekend lo decido io", "Dove e cosa, scelgo io", "un weekend deciso da me", "lui", 60],
     ["🍳", "Mi cucini il mio piatto preferito", "Con le tue mani", "il mio piatto preferito, cucinato da te", "lui", 50],
     ["🎮", "Una serata alla Play insieme", "Senza sbuffare", "una serata alla Play insieme", "lui", 20],
-    ["🥰", "I grattini", "Finché non dico basta", "i grattini", "lui", 15],
     ["🍽️", "I piatti li lavi tu", "", "", "", 20], ["🎵", "La musica in macchina la scelgo io", "", "", "", 10],
     ["🤗", "Coccole senza limiti", "", "", "", 15], ["🚗", "Mi accompagni dove voglio", "", "", "", 30],
     ["📵", "Serata senza telefoni", "", "", "", 20], ["🎟️", "Un'uscita a sorpresa", "", "", "", 60],
