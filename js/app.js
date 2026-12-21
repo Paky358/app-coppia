@@ -16,10 +16,10 @@
     },
     // fogli che salgono dal basso: uno alla volta
     apri(id) {
-      document.querySelectorAll(".foglio.su").forEach(f => f.classList.remove("su"));
+      document.querySelectorAll(".foglio.su, .lato.su").forEach(f => f.classList.remove("su"));
       $(id).classList.add("su"); $("#velo").classList.add("su");
     },
-    chiudi() { document.querySelectorAll(".foglio.su").forEach(f => f.classList.remove("su")); $("#velo").classList.remove("su"); },
+    chiudi() { document.querySelectorAll(".foglio.su, .lato.su").forEach(f => f.classList.remove("su")); $("#velo").classList.remove("su"); },
     vista: "oggi",
     allaVista: [],   // funzioni chiamate quando si cambia schermata
   };
@@ -91,7 +91,7 @@
       s.setProperty("--" + chi + "-luce", "var(--" + x + "-luce)"); s.setProperty("--" + chi + "-scuro", "var(--" + x + "-scuro)");
       App.pillolaSu($(chi === "lui" ? "#iColoreLui" : "#iColoreLei"), "colore", x);
     }
-    s.setProperty("--mio", "var(--" + io + "-scuro)");
+    s.setProperty("--mio", "var(--" + io + "-scuro)"); s.setProperty("--mio-luce", "var(--" + io + "-luce)");
   }
   [["#iColoreLui", "lui"], ["#iColoreLei", "lei"]].forEach(([sel, chi]) => {
     const box = $(sel);

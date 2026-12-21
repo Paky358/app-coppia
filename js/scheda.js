@@ -142,6 +142,6 @@
       if (aperta && !scrivo && $("#fScheda").classList.contains("su")) disegnaLeggi(aperta);
     }
   });
-  App.scheda = { apri, GRUPPI };
+  App.scheda = { apri, GRUPPI, quante: chi => quante(di(chi)), tutte: VOCI.length };
   aggiornaNoi(); richiamo();
 })();

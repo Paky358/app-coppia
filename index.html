@@ -21,6 +21,9 @@
   <symbol id="i-patto" viewBox="0 0 24 24"><path d="M4 9h13.5l-3.2-3.2M20 15H6.5l3.2 3.2"/></symbol>
   <symbol id="i-cuore" viewBox="0 0 24 24"><path d="M12 20.3s-8.3-4.9-8.3-10.6A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 8.3 2.3c0 5.7-8.3 10.6-8.3 10.6z"/></symbol>
   <symbol id="i-scintilla" viewBox="0 0 24 24"><path d="M12 2.5c.8 5.6 3.9 8.7 9.5 9.5-5.6.8-8.7 3.9-9.5 9.5-.8-5.6-3.9-8.7-9.5-9.5 5.6-.8 8.7-3.9 9.5-9.5z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-opzioni" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></symbol>
+  <symbol id="i-esci" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></symbol>
   <symbol id="i-noi" viewBox="0 0 24 24"><circle cx="8.8" cy="8.4" r="3.2"/><path d="M3 19.6c.4-3.3 2.8-5.4 5.8-5.4s5.4 2.1 5.8 5.4"/><circle cx="16.4" cy="9.4" r="2.6"/><path d="M15.6 14.3c2.9-.2 5 1.6 5.4 4.8"/></symbol>
 </svg>
 
@@ -34,15 +37,17 @@
 <div id="app" data-vista="oggi">
 
   <header class="testa">
+    <button type="button" class="tre" data-lato aria-label="Menu: profilo, noi due, esci"><svg class="ic"><use href="#i-menu"/></svg></button>
     <h1 id="titolo">Oggi</h1>
-    <button class="coppia" id="apriImpostazioni" type="button" aria-label="Noi: nomi, colori e collegamento"><svg class="ic"><use href="#i-noi"/></svg><span id="nomeLui">Lui</span> <i>e</i> <span id="nomeLei">Lei</span></button>
   </header>
 
   <main>
     <!-- OGGI: la prima schermata. In alto voi due; poi il buono che aspetta, il regalo da fare, le cose di recente -->
     <section class="vista attiva" id="v-oggi">
       <div class="oggi-corpo">
+        <div class="oggi-su"><button type="button" class="tre" data-lato aria-label="Menu: profilo, noi due, esci"><svg class="ic"><use href="#i-menu"/></svg></button>
         <button type="button" class="oggi-testa" id="oggiTesta" aria-label="Noi: nomi, colori e schede"><span class="facce" id="oggiFacce"></span><span><b class="oggi-nomi"><span class="nLui">Lui</span> e <span class="nLei">Lei</span></b><small id="oggiInsieme"></small></span></button>
+        </div>
         <h2 class="oggi-ciao" id="oggiCiao"></h2>
         <p class="oggi-sotto" id="oggiSotto"></p>
         <div class="oggi-biglietto" id="oggiBiglietto" hidden><div id="oggiCarta"></div><div class="oggi-big-tasti" id="oggiBigTasti"></div></div>
@@ -298,8 +303,21 @@
   <button class="principale" type="submit" id="fBuoVai">Regala il buono</button>
 </form>
 
+<!-- IL MENU DEI TRE TRATTINI (in alto a sinistra in ogni sezione): profili, noi due, opzioni, esci -->
+<nav class="lato" id="lato" aria-label="Menu">
+  <div class="lato-due"><span class="facce" id="latoFacce"></span><span><b class="lato-nomi"><span id="nomeLui">Lui</span> e <span id="nomeLei">Lei</span></b><small id="latoInsieme"></small></span></div>
+  <button type="button" class="vo prima" id="latoMio"><span class="vo-ic" id="latoMioIc"></span><span><span id="latoMioTitolo">Il mio profilo</span><small id="latoMioSotto"></small></span><i>›</i></button>
+  <button type="button" class="vo" id="latoAltro"><span class="vo-ic" id="latoAltroIc"></span><span><span id="latoAltroTitolo"></span><small id="latoAltroSotto"></small></span><i>›</i></button>
+  <div class="lin"></div>
+  <button type="button" class="vo" id="apriImpostazioni"><span class="vo-ic"><svg class="ic"><use href="#i-cuore"/></svg></span><span>Noi due<small>Nomi, colori, da quando</small></span><i>›</i></button>
+  <button type="button" class="vo" id="latoOpzioni" hidden><span class="vo-ic"><svg class="ic"><use href="#i-opzioni"/></svg></span><span>Opzioni della coppia<small>Codici, account Google</small></span><i>›</i></button>
+  <div class="spinta"></div>
+  <div class="lin" id="latoEsciLin" hidden></div>
+  <button type="button" class="vo esci" id="latoEsci" hidden><span class="vo-ic"><svg class="ic"><use href="#i-esci"/></svg></span><span>Esci<small id="latoEsciSotto"></small></span></button>
+</nav>
+
 <form class="foglio" id="fImpostazioni" autocomplete="off">
-  <div class="foglio-testa"><h2>Noi</h2><button type="button" class="chiudi" aria-label="Chiudi">✕</button></div>
+  <div class="foglio-testa"><h2>Noi due</h2><button type="button" class="chiudi" aria-label="Chiudi">✕</button></div>
   <p class="aiuto">Le cose da sapere di voi due: ognuno scrive la sua scheda, l'altro la legge.</p>
   <div class="campo account" id="iAccount" hidden></div>
   <div class="schede-noi">
@@ -491,6 +509,7 @@
 <script src="js/scheda.js"></script>
 <script src="js/oggi.js"></script>
 <script src="js/benvenuto.js"></script>
+<script src="js/lato.js"></script>
 <script src="js/accesso.js"></script>
 <script src="js/condividi.js"></script>
 </body>
